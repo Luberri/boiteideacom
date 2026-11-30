@@ -1,21 +1,15 @@
-import { BoutonAction } from './components/ui/boutonAction';
-import { BoutonVariante } from './components/ui/boutonVariante';
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route } from "react-router"
+import { Navbar, type NavSection } from './components/ui/navbar';
+import { AccueilPage } from './pages/AccueilPage';
 export function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <BoutonAction onClick={() => console.log('Ouverture formulaire idée')}>
-        Proposer une idée
-      </BoutonAction>
-      <div className="flex flex-col gap-3 max-w-xs">
-      <BoutonVariante variante="transparent">
-        Annuler
-      </BoutonVariante>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<AccueilPage />} />
 
-      <BoutonVariante variante="primary">
-        Annuler
-      </BoutonVariante>
-    </div>
-    </main>
+      </Routes>
+    </BrowserRouter>
   );
 }
 
