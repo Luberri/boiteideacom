@@ -1,40 +1,36 @@
 import logoImg from '@/assets/logo.png';
 import { BoutonAction } from '@/components/ui/boutonAction';
+import Image2 from '@/assets/Image2.png';
 
-interface AccueilPageProps {
+interface AccueilPagePageProps {
   onProposerIdee?: () => void;
-  illustrationSrc?: string;
 }
 
-export function AccueilPage({
-  onProposerIdee,
-  illustrationSrc,
-}: AccueilPageProps) {
+export function AccueilPage({ onProposerIdee }: AccueilPagePageProps) {
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#FFFFFF] text-brand-primary font-sans flex flex-col">
-      {/* En-tête : Logo en haut à gauche */}
-      <header className="relative z-10 px-8 pt-7 md:px-14 md:pt-10">
-        <a href="#accueil" className="inline-flex items-center">
+      {/* Logo en haut à gauche */}
+      <header className="relative z-20 px-8 pt-6 md:px-14 md:pt-8 shrink-0">
+        <a href="/" className="inline-flex items-center">
           <img
             src={logoImg}
             alt="Logo"
-            className="h-11 w-auto object-contain select-none"
+            className="h-10 w-auto object-contain select-none"
           />
         </a>
       </header>
 
       {/* Contenu principal */}
-      <main className="relative z-10 flex-1 flex items-center px-8 py-12 md:px-14 lg:px-20">
-        <div className="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-10">
-          {/* Colonne gauche : Titre + Sous-titre + Bouton */}
-          <div className="lg:col-span-6 flex flex-col items-start gap-6">
-            <h1 className="font-title text-5xl sm:text-6xl md:text-7xl font-normal tracking-tight text-brand-primary leading-[1.08]">
+      <main className="relative flex-1 flex items-center px-8 md:px-14 lg:px-20">
+        <div className="relative z-10 w-full max-w-7xl mx-auto pb-10 lg:pb-14">
+          <div className="max-w-2xl flex flex-col items-start gap-5">
+            <h1 className="font-title text-4xl sm:text-5xl lg:text-[64px] xl:text-[72px] font-normal tracking-tight text-brand-primary leading-[1.08] lg:whitespace-nowrap">
               Une idée de contenu ?
               <br />
               Lance-la.
             </h1>
 
-            <p className="max-w-xl font-sans text-lg sm:text-xl text-brand-primary/90 leading-relaxed">
+            <p className="max-w-[460px] font-sans text-sm sm:text-base text-brand-primary leading-snug">
               Dis-nous ce que tu aimerais voir sur nos supports : un thème, un
               sujet, une rubrique. Ton idée peut devenir un vrai contenu.
             </p>
@@ -42,25 +38,40 @@ export function AccueilPage({
             <div className="pt-2">
               <BoutonAction
                 onClick={onProposerIdee}
-                className="px-10 py-5 text-xl sm:text-2xl rounded-[20px]"
+                className="px-9 py-4 text-lg sm:text-xl rounded-[18px]"
               >
                 Proposer une idée
               </BoutonAction>
             </div>
           </div>
-
-          {/* Colonne droite : Espace réservé à l'illustration (ampoule + main) */}
-          <div className="lg:col-span-6 flex items-center justify-center lg:justify-end">
-            {illustrationSrc ? (
-              <img
-                src={illustrationSrc}
-                alt="Illustration d'idée créative"
-                className="w-full max-w-xl xl:max-w-2xl object-contain pointer-events-none select-none"
-              />
-            ) : null}
-          </div>
         </div>
+
+        {/* Illustration ancrée en bas à droite de l'écran */}
+        <img
+          src={Image2}
+          alt="Main pointant vers une ampoule d'idée"
+          className="
+            pointer-events-none select-none
+            hidden md:block
+            absolute right-0 bottom-0 z-0
+            w-[50%] lg:w-[54%] xl:w-[58%] max-w-none
+            h-auto object-contain object-right-bottom
+          "
+        />
+
+        {/* Version mobile / tablette sous le bouton */}
+        <img
+          src={Image2}
+          alt="Main pointant vers une ampoule d'idée"
+          className="
+            pointer-events-none select-none
+            md:hidden
+            mt-6 w-full max-w-md mx-auto object-contain
+          "
+        />
       </main>
     </div>
   );
 }
+
+export default AccueilPage;
