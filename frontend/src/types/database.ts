@@ -1,205 +1,263 @@
-/* =========================================================
-   Types de la base Supabase (Com'Univ – Boîte à idées)
-   Générés à la main à partir du schéma SQL + migration_planning.sql.
-   Pour les régénérer automatiquement :
-     npx supabase gen types typescript --project-id <id> > src/types/database.ts
-   ========================================================= */
+// Types générés à la main depuis le schéma SQL (Com'Univ).
+// Format compatible avec createClient<Database>() de supabase-js.
 
-export type IdeaStatus = 'nouvelle' | 'retenue' | 'rejetee' | 'publiee';
+export type IdeaStatusCode = 'nouvelle' | 'retenue' | 'rejetee' | 'publiee'
 
-export type Database = {
+/** Identifiants des statuts (table idea_statuses, données de référence). */
+export const IDEA_STATUS_ID: Record<IdeaStatusCode, number> = {
+  nouvelle: 1,
+  retenue: 2,
+  rejetee: 3,
+  publiee: 4,
+}
+
+export type PublicationStatusCode = 'retenue' | 'publiee'
+
+// ---------------------------------------------------------------------
+// Lignes de tables
+// ---------------------------------------------------------------------
+export interface CommunityRow {
+  id: number
+  slug: string
+  name: string
+  created_at: string
+}
+
+export interface PromotionRow {
+  id: number
+  community_id: number
+  code: string
+  label: string | null
+  is_active: boolean
+  created_at: string
+}
+
+export interface IdeaStatusRow {
+  id: number
+  code: IdeaStatusCode
+  label: string
+  label_plural: string
+  sort_order: number
+}
+
+export interface AdminRow {
+  id: string
+  name: string
+  created_at: string
+}
+
+export interface CommunityAdminRow {
+  community_id: number
+  admin_id: string
+  created_at: string
+}
+
+export interface IdeaRow {
+  id: string
+  community_id: number
+  promotion_id: number
+  author_name: string | null
+  is_anonymous: boolean
+  theme: string
+  description: string
+  reason: string
+  status_id: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export interface IdeaStatusHistoryRow {
+  id: number
+  idea_id: string
+  from_status_id: number | null
+  to_status_id: number
+  reason: string | null
+  changed_by: string | null
+  changed_at: string
+}
+
+export interface PublicationRow {
+  id: string
+  community_id: number
+  idea_id: string | null
+  title: string
+  scheduled_at: string
+  published_at: string | null
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+// ---------------------------------------------------------------------
+// Lignes de vues
+// ---------------------------------------------------------------------
+export interface VIdeaRow {
+  id: string
+  community_id: number
+  created_at: string
+  updated_at: string
+  version: number
+  promotion_id: number
+  promotion_code: string
+  theme: string
+  description: string
+  reason: string
+  author_label: string | null
+  status_code: IdeaStatusCode
+  status_label: string
+  publication_id: string | null
+  scheduled_at: string | null
+  published_at: string | null
+  reject_reason: string | null
+}
+
+export interface VPublicationRow {
+  id: string
+  community_id: number
+  idea_id: string | null
+  title: string
+  version: number
+  scheduled_at: string
+  published_at: string | null
+  status_code: PublicationStatusCode
+  idea_theme: string | null
+  promotion_code: string | null
+  created_by_name: string | null
+}
+
+export interface VIdeaStatusCountRow {
+  community_id: number
+  status_code: IdeaStatusCode
+  label: string
+  label_plural: string
+  sort_order: number
+  total: number
+}
+
+export interface VIdeaStatusAuditRow {
+  idea_id: string
+  current_status_id: number
+  last_history_status_id: number | null
+}
+
+// ---------------------------------------------------------------------
+// Database (schéma public)
+// ---------------------------------------------------------------------
+export interface Database {
   public: {
     Tables: {
-      community: {
-        Row: { id: number; name: string };
-        Insert: { id: number; name: string };
-        Update: { id?: number; name?: string };
-        Relationships: [];
-      };
+      communities: {
+        Row: CommunityRow
+        Insert: { id?: number; slug: string; name: string; created_at?: string }
+        Update: Partial<CommunityRow>
+        Relationships: []
+      }
       promotions: {
-        Row: { code: string; community_id: number };
-        Insert: { code: string; community_id: number };
-        Update: { code?: string; community_id?: number };
-        Relationships: [
-          {
-            foreignKeyName: 'promotions_community_id_fkey';
-            columns: ['community_id'];
-            isOneToOne: false;
-            referencedRelation: 'community';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
+        Row: PromotionRow
+        Insert: {
+          id?: number
+          community_id: number
+          code: string
+          label?: string | null
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: Partial<PromotionRow>
+        Relationships: []
+      }
+      idea_statuses: {
+        Row: IdeaStatusRow
+        Insert: IdeaStatusRow
+        Update: Partial<IdeaStatusRow>
+        Relationships: []
+      }
       admins: {
-        /** email : nécessite migration_planning.sql (lien avec Supabase Auth) */
-        Row: { id: string; name: string; community_id: number; email: string | null };
-        Insert: { id: string; name: string; community_id: number; email?: string | null };
-        Update: { id?: string; name?: string; community_id?: number; email?: string | null };
-        Relationships: [
-          {
-            foreignKeyName: 'admins_community_id_fkey';
-            columns: ['community_id'];
-            isOneToOne: false;
-            referencedRelation: 'community';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
+        Row: AdminRow
+        Insert: { id: string; name: string; created_at?: string }
+        Update: Partial<AdminRow>
+        Relationships: []
+      }
+      community_admins: {
+        Row: CommunityAdminRow
+        Insert: { community_id: number; admin_id: string; created_at?: string }
+        Update: Partial<CommunityAdminRow>
+        Relationships: []
+      }
       ideas: {
-        Row: {
-          id: string;
-          created_at: string;
-          author: string | null;
-          anonymous: boolean;
-          promotion_code: string | null;
-          theme: string;
-          description: string;
-          reason: string;
-          status: IdeaStatus;
-          /** Nécessite migration_planning.sql */
-          reject_reason: string | null;
-        };
+        Row: IdeaRow
         Insert: {
-          id: string;
-          created_at: string;
-          author?: string | null;
-          anonymous?: boolean;
-          promotion_code?: string | null;
-          theme: string;
-          description: string;
-          reason: string;
-          status?: IdeaStatus;
-          reject_reason?: string | null;
-        };
-        Update: {
-          id?: string;
-          created_at?: string;
-          author?: string | null;
-          anonymous?: boolean;
-          promotion_code?: string | null;
-          theme?: string;
-          description?: string;
-          reason?: string;
-          status?: IdeaStatus;
-          reject_reason?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'ideas_promotion_code_fkey';
-            columns: ['promotion_code'];
-            isOneToOne: false;
-            referencedRelation: 'promotions';
-            referencedColumns: ['code'];
-          },
-        ];
-      };
-      community_schedule: {
-        Row: {
-          id: string;
-          title: string;
-          description: string | null;
-          starts_at: string | null;
-          ends_at: string | null;
-          location: string | null;
-          promotion_code: string | null;
-          /** Nécessite migration_planning.sql */
-          idea_id: string | null;
-          /** Nécessite migration_planning.sql */
-          created_by: string | null;
-        };
+          id?: string
+          community_id: number
+          promotion_id: number
+          author_name?: string | null
+          is_anonymous?: boolean
+          theme: string
+          description: string
+          reason: string
+          status_id?: number
+          version?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<IdeaRow>
+        Relationships: []
+      }
+      idea_status_history: {
+        Row: IdeaStatusHistoryRow
         Insert: {
-          id?: string;
-          title: string;
-          description?: string | null;
-          starts_at?: string | null;
-          ends_at?: string | null;
-          location?: string | null;
-          promotion_code?: string | null;
-          idea_id?: string | null;
-          created_by?: string | null;
-        };
-        Update: {
-          id?: string;
-          title?: string;
-          description?: string | null;
-          starts_at?: string | null;
-          ends_at?: string | null;
-          location?: string | null;
-          promotion_code?: string | null;
-          idea_id?: string | null;
-          created_by?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'community_schedule_promotion_code_fkey';
-            columns: ['promotion_code'];
-            isOneToOne: false;
-            referencedRelation: 'promotions';
-            referencedColumns: ['code'];
-          },
-          {
-            foreignKeyName: 'community_schedule_idea_id_fkey';
-            columns: ['idea_id'];
-            isOneToOne: false;
-            referencedRelation: 'ideas';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-    };
-    Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
-    Enums: { [_ in never]: never };
-    CompositeTypes: { [_ in never]: never };
-  };
-};
-
-/* ---------- Alias pratiques ---------- */
-type Tables = Database['public']['Tables'];
-
-export type Community = Tables['community']['Row'];
-export type Promotion = Tables['promotions']['Row'];
-export type Admin = Tables['admins']['Row'];
-export type Idea = Tables['ideas']['Row'];
-export type IdeaInsert = Tables['ideas']['Insert'];
-export type ScheduleItem = Tables['community_schedule']['Row'];
-export type ScheduleInsert = Tables['community_schedule']['Insert'];
-export type ScheduleUpdate = Tables['community_schedule']['Update'];
-
-/** Statut affiché d'une publication planifiée */
-export type ScheduleStatus = Extract<IdeaStatus, 'retenue' | 'publiee'>;
-
-/** Données saisies dans le formulaire public « Proposer une idée » */
-export interface IdeaFormInput {
-  author: string;
-  anonymous: boolean;
-  promotion: string;
-  theme: string;
-  description: string;
-  reason: string;
-  /** Champ piège anti-spam (doit rester vide) */
-  website?: string;
+          id?: number
+          idea_id: string
+          from_status_id?: number | null
+          to_status_id: number
+          reason?: string | null
+          changed_by?: string | null
+          changed_at?: string
+        }
+        Update: Partial<IdeaStatusHistoryRow>
+        Relationships: []
+      }
+      publications: {
+        Row: PublicationRow
+        Insert: {
+          id?: string
+          community_id: number
+          idea_id?: string | null
+          title: string
+          scheduled_at: string
+          published_at?: string | null
+          created_by?: string | null
+          version?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<PublicationRow>
+        Relationships: []
+      }
+    }
+    Views: {
+      v_ideas: { Row: VIdeaRow; Relationships: [] }
+      v_publications: { Row: VPublicationRow; Relationships: [] }
+      v_idea_status_counts: { Row: VIdeaStatusCountRow; Relationships: [] }
+      v_idea_status_audit: { Row: VIdeaStatusAuditRow; Relationships: [] }
+    }
+    Functions: Record<string, never>
+    Enums: Record<string, never>
+    CompositeTypes: Record<string, never>
+  }
 }
 
-/** Données du formulaire de planification (admin) */
-export interface ScheduleFormInput {
-  title: string;
-  /** YYYY-MM-DD */
-  date: string;
-  /** HH:mm */
-  time: string;
-}
+// ---------------------------------------------------------------------
+// Alias pratiques
+// ---------------------------------------------------------------------
+type Tables = Database['public']['Tables']
 
-export interface IdeaFilters {
-  q?: string;
-  promo?: string;
-  status?: IdeaStatus | '';
-  sort?: 'asc' | 'desc';
-}
-
-export const STATUS: Record<IdeaStatus, { label: string; plural: string }> = {
-  nouvelle: { label: 'Nouvelle', plural: 'Nouvelles' },
-  retenue: { label: 'Retenue', plural: 'Retenues' },
-  rejetee: { label: 'Rejetée', plural: 'Rejetées' },
-  publiee: { label: 'Publiée', plural: 'Publiées' },
-};
+export type CommunityInsert = Tables['communities']['Insert']
+export type CommunityUpdate = Tables['communities']['Update']
+export type PromotionInsert = Tables['promotions']['Insert']
+export type PromotionUpdate = Tables['promotions']['Update']
+export type IdeaInsert = Tables['ideas']['Insert']
+export type IdeaUpdate = Tables['ideas']['Update']
+export type PublicationInsert = Tables['publications']['Insert']
+export type PublicationUpdate = Tables['publications']['Update']
