@@ -4,6 +4,7 @@ import { Navbar, type NavSection } from './components/ui/navbar';
 import { AccueilPage } from './pages/AccueilPage';
 import { ProposerIdee } from './pages/frontoffice/ProposerIdee';
 import { LoginPage } from '@/pages/backoffice/LoginPage';
+import { IdeesElevesPage } from '@/pages/backoffice/IdeesElevesPage';
 export function App() {
   return (
     <BrowserRouter>
@@ -12,6 +13,7 @@ export function App() {
         <Route path="/proposer" element={<ProposerIdee />} />
 
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin/idees" element={<IdeesElevesPage />} />
       </Routes>
     </BrowserRouter>
   );
