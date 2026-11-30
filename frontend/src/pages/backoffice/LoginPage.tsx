@@ -30,7 +30,7 @@ export function LoginPage() {
         return;
       }
 
-      navigate('/admin');
+      navigate('/admin/idees/nouvelle');
     } catch {
       setErreur(MESSAGE_ECHEC);
     } finally {

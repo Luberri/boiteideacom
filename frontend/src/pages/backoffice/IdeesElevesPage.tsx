@@ -103,11 +103,11 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
   }, [communityId, recherche, promotionId, statusCode]);
 
   useEffect(() => {
-    chargerReferentiels();
+    void chargerReferentiels();
   }, [chargerReferentiels]);
 
   useEffect(() => {
-    chargerIdees();
+    void chargerIdees();
   }, [chargerIdees]);
 
   const handleInserer = async (idee: VIdeaRow) => {
@@ -152,7 +152,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
 
   const handleSelectNav = (section: NavSection) => {
     if (section === 'nouvelle-idee') {
-      navigate('/proposer');
+      navigate('/admin/idees/nouvelle');
     } else if (section === 'calendrier') {
       navigate('/calendrier');
     } else {
@@ -168,7 +168,6 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
       />
 
       <div className="flex-1 flex flex-col min-w-0 px-6 py-6 sm:px-10 lg:px-14">
-        {/* Barre supérieure : icône Admin à droite */}
         <div className="flex justify-end mb-2">
           <button
             type="button"
@@ -180,7 +179,6 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
           </button>
         </div>
 
-        {/* En-tête de page : Titre + bouton + Insérer */}
         <header className="flex flex-wrap items-center justify-between gap-4 mb-7">
           <div className="flex items-center gap-3.5">
             <Lightbulb
@@ -195,7 +193,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
           <BoutonCouleur
             couleur="#78B72A"
             apparence="solid"
-            onClick={() => navigate('/proposer')}
+            onClick={() => navigate('/admin/idees/nouvelle')}
             className="rounded-xl px-6 py-3 text-base font-medium gap-2"
           >
             <span aria-hidden="true">+</span>
@@ -203,7 +201,6 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
           </BoutonCouleur>
         </header>
 
-        {/* Barre de recherche et filtres */}
         <section
           aria-label="Filtres des idées"
           className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-7"
@@ -265,7 +262,6 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
           </div>
         ) : null}
 
-        {/* Tableau des idées */}
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -297,12 +293,23 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
             ) : (
               idees.map((idee) => {
                 const estNouvelle = idee.status_code === 'nouvelle';
+                const estDejaInseree =
+                  idee.status_code === 'retenue' ||
+                  idee.status_code === 'publiee';
                 const estEnCours = actionEnCoursId === idee.id;
                 const actionActive = estNouvelle && !estEnCours;
                 const codeStatut = idee.status_code as IdeaStatusCode;
 
                 return (
-                  <TableRow key={idee.id}>
+                  <TableRow
+                    key={idee.id}
+                    onClick={
+                      estDejaInseree
+                        ? () => navigate(`/admin/idees/${idee.id}`)
+                        : undefined
+                    }
+                    className={estDejaInseree ? 'cursor-pointer' : undefined}
+                  >
                     <TableCell className="text-left pl-6">
                       {formaterDate(idee.created_at)}
                     </TableCell>
@@ -318,13 +325,13 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
                         {idee.status_label}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex flex-col items-center gap-1.5 w-24">
                         <BoutonCouleur
                           couleur={actionActive ? '#78B72A' : '#BDBDBD'}
                           apparence="solid"
                           disabled={!actionActive}
-                          onClick={() => handleInserer(idee)}
+                          onClick={() => void handleInserer(idee)}
                           className="w-full rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-100 disabled:cursor-not-allowed"
                         >
                           Insérer
@@ -333,7 +340,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
                         <button
                           type="button"
                           disabled={!actionActive}
-                          onClick={() => handleRejeter(idee)}
+                          onClick={() => void handleRejeter(idee)}
                           className={`
                             w-full rounded-md border px-3 py-1 text-xs font-medium transition-colors
                             ${

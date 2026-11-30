@@ -20,8 +20,6 @@ interface OptionPromotion {
   label: string;
 }
 
-// Optionnel : slug de la communauté ciblée (VITE_COMMUNITY_SLUG dans .env).
-// Sans valeur, la première communauté (ordre alphabétique) est utilisée.
 const COMMUNITY_SLUG = import.meta.env.VITE_COMMUNITY_SLUG as string | undefined;
 
 export function ProposerIdee() {
@@ -36,7 +34,6 @@ export function ProposerIdee() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [succes, setSucces] = useState(false);
 
-  // Chargement de la communauté et de ses promotions actives
   useEffect(() => {
     let annule = false;
 
@@ -45,7 +42,7 @@ export function ProposerIdee() {
         const communaute = COMMUNITY_SLUG
           ? await communitiesService.getBySlug(COMMUNITY_SLUG)
           : (await communitiesService.list())[0] ?? null;
-        console.log(communaute)
+
         if (!communaute) throw new Error('Aucune communauté disponible.');
 
         const liste = await promotionsService.listByCommunity(communaute.id, true);
@@ -128,7 +125,6 @@ export function ProposerIdee() {
           </h1>
         </div>
 
-        {/* Illustration ancrée tout en bas */}
         <div className="mt-6 flex items-end justify-center">
           <img
             src={bottomImage}
@@ -139,74 +135,99 @@ export function ProposerIdee() {
       </aside>
 
       {/* Colonne droite blanche (#FFFFFF) */}
-      <main className="lg:col-span-7 flex items-center justify-center px-6 py-10 sm:px-12 lg:px-16">
-        <form
-          onSubmit={handleSubmit}
-          className="w-full max-w-[640px] flex flex-col gap-7"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
-            <ChampSelect
-              id="promotion"
-              label="Promotion"
-              value={promotion}
-              onChange={(e) => setPromotion(e.target.value)}
-              options={promotions}
-              disabled={chargementInitial}
-              required
-            />
-
-            <ChampInput
-              id="theme"
-              label="Thème"
-              type="text"
-              placeholder="Ex. : astuces d’études"
-              value={theme}
-              onChange={(e) => setTheme(e.target.value)}
-              minLength={3}
-              maxLength={100}
-              required
-            />
-          </div>
-
-          <ChampTextarea
-            id="description"
-            label="Description"
-            placeholder="De quoi ca parle ? Sous quelle forme ( vidéo, photo,etc....) ?"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            minLength={10}
-            maxLength={2000}
-            required
-          />
-
-          {erreur ? (
-            <p
-              role="alert"
-              className="rounded-xl bg-reject px-4 py-2.5 text-sm font-medium text-[#991B1B]"
-            >
-              {erreur}
+      <main className="lg:col-span-7 relative flex flex-col bg-[#FFFFFF]">
+        {/* Bannière verte en haut lors d'un envoi réussi */}
+        {succes ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="w-full bg-brand-accent text-white rounded-b-3xl py-6 px-6 text-center shadow-sm z-20"
+          >
+            <p className="font-sans text-xl sm:text-2xl font-medium tracking-normal">
+              Envoyé avec succès !
             </p>
-          ) : null}
+          </div>
+        ) : null}
+
+        <div className="flex-1 flex flex-col items-center justify-center px-6 py-10 sm:px-12 lg:px-16">
+          <form
+            onSubmit={handleSubmit}
+            aria-hidden={succes}
+            className={`w-full max-w-[640px] flex flex-col gap-7 transition-all duration-300 ${
+              succes
+                ? 'blur-[3px] opacity-65 pointer-events-none select-none'
+                : ''
+            }`}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
+              <ChampSelect
+                id="promotion"
+                label="Promotion"
+                value={promotion}
+                onChange={(e) => setPromotion(e.target.value)}
+                options={promotions}
+                disabled={chargementInitial || succes}
+                required
+              />
+
+              <ChampInput
+                id="theme"
+                label="Thème"
+                type="text"
+                placeholder="Ex. : astuces d’études"
+                value={theme}
+                onChange={(e) => setTheme(e.target.value)}
+                disabled={succes}
+                minLength={3}
+                maxLength={100}
+                required
+              />
+            </div>
+
+            <ChampTextarea
+              id="description"
+              label="Description"
+              placeholder="De quoi ca parle ? Sous quelle forme ( vidéo, photo,etc....) ?"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={succes}
+              minLength={10}
+              maxLength={2000}
+              required
+            />
+
+            {erreur ? (
+              <p
+                role="alert"
+                className="rounded-xl bg-reject px-4 py-2.5 text-sm font-medium text-[#991B1B]"
+              >
+                {erreur}
+              </p>
+            ) : null}
+
+            <div className="flex justify-end pt-1">
+              <BoutonAction
+                type="submit"
+                disabled={
+                  envoi || chargementInitial || communityId === null || succes
+                }
+                className="rounded-xl px-9 py-3.5 text-lg font-medium"
+              >
+                {envoi ? 'Envoi...' : 'Envoyer'}
+              </BoutonAction>
+            </div>
+          </form>
 
           {succes ? (
-            <p
-              role="status"
-              className="rounded-xl border-[1.5px] border-brand-primary px-4 py-2.5 text-sm font-medium text-brand-primary"
+            <button
+              type="button"
+              onClick={() => setSucces(false)}
+              className="mt-6 z-20 rounded-xl border-[1.5px] border-brand-primary bg-white px-5 py-2.5 text-sm font-medium text-brand-primary hover:bg-brand-primary/5 transition-colors cursor-pointer"
             >
-              Merci ! Ton idée a bien été envoyée.
-            </p>
+              Proposer une autre idée
+            </button>
           ) : null}
-
-          <div className="flex justify-end pt-1">
-            <BoutonAction
-              type="submit"
-              disabled={envoi || chargementInitial || communityId === null}
-              className="rounded-xl px-9 py-3.5 text-lg font-medium"
-            >
-              {envoi ? 'Envoi...' : 'Envoyer'}
-            </BoutonAction>
-          </div>
-        </form>
+        </div>
       </main>
     </div>
   );
