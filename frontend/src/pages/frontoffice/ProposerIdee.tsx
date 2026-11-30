@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import logoImg from '@/assets/logo.png';
 import bottomImage from '@/assets/Image1.png';
@@ -8,22 +8,104 @@ import {
   ChampSelect,
   ChampTextarea,
 } from '@/components/ui/FormFields';
+import {
+  communitiesService,
+  ideasService,
+  promotionsService,
+  validerIdee,
+} from '@/lib/supabaseClient';
 
-const PROMOTIONS = [
-  { value: 'DS 05', label: 'DS 05' },
-  { value: 'DS 06', label: 'DS 06' },
-  { value: 'P 18', label: 'P 18' },
-  { value: 'P 19', label: 'P 19' },
-];
+interface OptionPromotion {
+  value: string;
+  label: string;
+}
+
+// Optionnel : slug de la communauté ciblée (VITE_COMMUNITY_SLUG dans .env).
+// Sans valeur, la première communauté (ordre alphabétique) est utilisée.
+const COMMUNITY_SLUG = import.meta.env.VITE_COMMUNITY_SLUG as string | undefined;
 
 export function ProposerIdee() {
+  const [communityId, setCommunityId] = useState<number | null>(null);
+  const [promotions, setPromotions] = useState<OptionPromotion[]>([]);
   const [promotion, setPromotion] = useState('');
   const [theme, setTheme] = useState('');
   const [description, setDescription] = useState('');
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const [chargementInitial, setChargementInitial] = useState(true);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [succes, setSucces] = useState(false);
+
+  // Chargement de la communauté et de ses promotions actives
+  useEffect(() => {
+    let annule = false;
+
+    (async () => {
+      try {
+        const communaute = COMMUNITY_SLUG
+          ? await communitiesService.getBySlug(COMMUNITY_SLUG)
+          : (await communitiesService.list())[0] ?? null;
+        console.log(communaute)
+        if (!communaute) throw new Error('Aucune communauté disponible.');
+
+        const liste = await promotionsService.listByCommunity(communaute.id, true);
+        if (annule) return;
+
+        setCommunityId(communaute.id);
+        setPromotions(
+          liste.map((p) => ({ value: String(p.id), label: p.code })),
+        );
+      } catch {
+        if (!annule) {
+          setErreur('Impossible de charger le formulaire. Réessayez plus tard.');
+        }
+      } finally {
+        if (!annule) setChargementInitial(false);
+      }
+    })();
+
+    return () => {
+      annule = true;
+    };
+  }, []);
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log({ promotion, theme, description });
+    setErreur(null);
+    setSucces(false);
+
+    if (communityId === null) {
+      setErreur('Communauté introuvable. Rechargez la page.');
+      return;
+    }
+
+    const erreurs = validerIdee({ theme, description });
+    if (erreurs.length) {
+      setErreur(erreurs.join(' '));
+      return;
+    }
+
+    setEnvoi(true);
+    try {
+      await ideasService.create({
+        community_id: communityId,
+        promotion_id: Number(promotion),
+        theme,
+        description,
+      });
+      setSucces(true);
+      setPromotion('');
+      setTheme('');
+      setDescription('');
+    } catch (err) {
+      setErreur(
+        err instanceof Error
+          ? err.message
+          : 'Une erreur est survenue lors de l’envoi.',
+      );
+    } finally {
+      setEnvoi(false);
+    }
   };
 
   return (
@@ -68,7 +150,8 @@ export function ProposerIdee() {
               label="Promotion"
               value={promotion}
               onChange={(e) => setPromotion(e.target.value)}
-              options={PROMOTIONS}
+              options={promotions}
+              disabled={chargementInitial}
               required
             />
 
@@ -79,6 +162,8 @@ export function ProposerIdee() {
               placeholder="Ex. : astuces d’études"
               value={theme}
               onChange={(e) => setTheme(e.target.value)}
+              minLength={3}
+              maxLength={100}
               required
             />
           </div>
@@ -89,15 +174,36 @@ export function ProposerIdee() {
             placeholder="De quoi ca parle ? Sous quelle forme ( vidéo, photo,etc....) ?"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            minLength={10}
+            maxLength={2000}
             required
           />
+
+          {erreur ? (
+            <p
+              role="alert"
+              className="rounded-xl bg-reject px-4 py-2.5 text-sm font-medium text-[#991B1B]"
+            >
+              {erreur}
+            </p>
+          ) : null}
+
+          {succes ? (
+            <p
+              role="status"
+              className="rounded-xl border-[1.5px] border-brand-primary px-4 py-2.5 text-sm font-medium text-brand-primary"
+            >
+              Merci ! Ton idée a bien été envoyée.
+            </p>
+          ) : null}
 
           <div className="flex justify-end pt-1">
             <BoutonAction
               type="submit"
+              disabled={envoi || chargementInitial || communityId === null}
               className="rounded-xl px-9 py-3.5 text-lg font-medium"
             >
-              Envoyer
+              {envoi ? 'Envoi...' : 'Envoyer'}
             </BoutonAction>
           </div>
         </form>

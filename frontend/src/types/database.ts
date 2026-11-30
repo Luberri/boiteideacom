@@ -16,14 +16,14 @@ export type PublicationStatusCode = 'retenue' | 'publiee'
 // ---------------------------------------------------------------------
 // Lignes de tables
 // ---------------------------------------------------------------------
-export interface CommunityRow {
+export type CommunityRow = {
   id: number
   slug: string
   name: string
   created_at: string
 }
 
-export interface PromotionRow {
+export type PromotionRow = {
   id: number
   community_id: number
   code: string
@@ -32,7 +32,7 @@ export interface PromotionRow {
   created_at: string
 }
 
-export interface IdeaStatusRow {
+export type IdeaStatusRow = {
   id: number
   code: IdeaStatusCode
   label: string
@@ -40,19 +40,19 @@ export interface IdeaStatusRow {
   sort_order: number
 }
 
-export interface AdminRow {
+export type AdminRow = {
   id: string
   name: string
   created_at: string
 }
 
-export interface CommunityAdminRow {
+export type CommunityAdminRow = {
   community_id: number
   admin_id: string
   created_at: string
 }
 
-export interface IdeaRow {
+export type IdeaRow = {
   id: string
   community_id: number
   promotion_id: number
@@ -67,7 +67,7 @@ export interface IdeaRow {
   updated_at: string
 }
 
-export interface IdeaStatusHistoryRow {
+export type IdeaStatusHistoryRow = {
   id: number
   idea_id: string
   from_status_id: number | null
@@ -77,7 +77,7 @@ export interface IdeaStatusHistoryRow {
   changed_at: string
 }
 
-export interface PublicationRow {
+export type PublicationRow = {
   id: string
   community_id: number
   idea_id: string | null
@@ -93,7 +93,7 @@ export interface PublicationRow {
 // ---------------------------------------------------------------------
 // Lignes de vues
 // ---------------------------------------------------------------------
-export interface VIdeaRow {
+export type VIdeaRow = {
   id: string
   community_id: number
   created_at: string
@@ -113,7 +113,7 @@ export interface VIdeaRow {
   reject_reason: string | null
 }
 
-export interface VPublicationRow {
+export type VPublicationRow = {
   id: string
   community_id: number
   idea_id: string | null
@@ -127,7 +127,7 @@ export interface VPublicationRow {
   created_by_name: string | null
 }
 
-export interface VIdeaStatusCountRow {
+export type VIdeaStatusCountRow = {
   community_id: number
   status_code: IdeaStatusCode
   label: string
@@ -136,7 +136,7 @@ export interface VIdeaStatusCountRow {
   total: number
 }
 
-export interface VIdeaStatusAuditRow {
+export type VIdeaStatusAuditRow = {
   idea_id: string
   current_status_id: number
   last_history_status_id: number | null
@@ -145,7 +145,7 @@ export interface VIdeaStatusAuditRow {
 // ---------------------------------------------------------------------
 // Database (schéma public)
 // ---------------------------------------------------------------------
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       communities: {

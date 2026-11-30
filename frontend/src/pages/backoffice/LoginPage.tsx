@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import logoImg from '@/assets/logo.png';
 import { BoutonAction } from '@/components/ui/boutonAction';
 import { ChampInput } from '@/components/ui/FormFields';
-import { supabase } from '@/lib/supabaseClient';
+import { adminsService, authService } from '@/lib/supabaseClient';
+
+const MESSAGE_ECHEC = 'Identifiants invalides ou accès refusé.';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -17,19 +19,23 @@ export function LoginPage() {
     setErreur(null);
     setChargement(true);
 
-    // const { error } = await supabase.auth.signInWithPassword({
-    //   email,
-    //   password,
-    // });
+    try {
+      await authService.signIn(email, password);
 
-    setChargement(false);
+      // Le compte doit exister dans la table `admins`, sinon accès refusé.
+      const admin = await adminsService.getCurrent();
+      if (!admin) {
+        await authService.signOut();
+        setErreur(MESSAGE_ECHEC);
+        return;
+      }
 
-    // if (error) {
-    //   setErreur('Identifiants invalides ou accès refusé.');
-    //   return;
-    // }
-
-    navigate('/admin');
+      navigate('/admin');
+    } catch {
+      setErreur(MESSAGE_ECHEC);
+    } finally {
+      setChargement(false);
+    }
   };
 
   return (

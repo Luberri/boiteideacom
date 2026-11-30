@@ -57,9 +57,9 @@ export class ConflitVersionError extends ServiceError {
   }
 }
 
-function unwrap<T>(res: { data: T; error: PostgrestError | null }): T {
+function unwrap<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) throw new ServiceError(res.error.message, res.error.code, res.error)
-  return res.data
+  return res.data as T
 }
 
 export interface Page<T> {
