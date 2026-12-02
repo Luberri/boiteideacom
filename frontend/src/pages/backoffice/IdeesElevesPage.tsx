@@ -173,7 +173,7 @@ export function IdeesElevesPage() {
               aria-hidden="true"
             />
             <h1 className="font-title text-4xl sm:text-5xl font-normal text-brand-primary leading-none">
-              Liste des idees
+              Liste des Idées
             </h1>
           </div>
 
