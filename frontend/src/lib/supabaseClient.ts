@@ -55,15 +55,31 @@ export class ConflitVersionError extends ServiceError {
   }
 }
 
+/** Traduction en français des erreurs levées par les fonctions SQL (`raise exception`). */
+const MESSAGES_SQL: Record<string, string> = {
+  FORBIDDEN: 'Action non autorisée pour votre compte ou cette communauté.',
+  INVALID_THEME: 'Le thème doit contenir 3 à 100 caractères.',
+  INVALID_DESCRIPTION: 'La description doit contenir 10 à 2000 caractères.',
+  INVALID_TITLE: 'Le titre est requis (120 caractères maximum).',
+  INVALID_PROMOTION: 'Promotion invalide pour cette communauté.',
+  INVALID_TRANSITION: 'Ce changement de statut n’est pas autorisé.',
+  NOT_FOUND: 'Élément introuvable.',
+}
+
+export function traduireErreur(message: string): string {
+  const cle = Object.keys(MESSAGES_SQL).find((k) => message.includes(k))
+  return cle ? MESSAGES_SQL[cle] : message
+}
+
 function unwrap<T>(res: { data: T | null; error: PostgrestError | null }): T {
-  if (res.error) throw new ServiceError(res.error.message, res.error.code, res.error)
+  if (res.error) throw new ServiceError(traduireErreur(res.error.message), res.error.code, res.error)
   return res.data as T
 }
 
 /** Convertit une erreur renvoyée par une fonction RPC (messages levés par `raise exception`). */
 function rpcError(e: PostgrestError): never {
-  if (e.message === 'VERSION_CONFLICT') throw new ConflitVersionError()
-  throw new ServiceError(e.message, e.code, e)
+  if (e.message.includes('VERSION_CONFLICT')) throw new ConflitVersionError()
+  throw new ServiceError(traduireErreur(e.message), e.code, e)
 }
 
 export interface Page<T> {
@@ -380,6 +396,27 @@ export const publicationsService = {
     const { data, error } = await supabase.rpc('mark_publication_published', {
       p_id: id,
       p_expected_version: expectedVersion,
+    })
+    if (error) rpcError(error)
+    return data as PublicationRow
+  },
+
+  /** Admin : crée une idée (déjà « retenue ») et sa publication en une seule transaction (RPC). */
+  async createWithNewIdea(input: {
+    community_id: number
+    promotion_id: number
+    theme: string
+    description: string
+    title: string
+    scheduled_at: string
+  }): Promise<PublicationRow> {
+    const { data, error } = await supabase.rpc('create_idea_and_publication', {
+      p_community_id: input.community_id,
+      p_promotion_id: input.promotion_id,
+      p_theme: input.theme.trim(),
+      p_description: input.description.trim(),
+      p_title: input.title.trim(),
+      p_scheduled_at: input.scheduled_at,
     })
     if (error) rpcError(error)
     return data as PublicationRow

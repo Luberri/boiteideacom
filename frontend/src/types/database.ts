@@ -242,7 +242,31 @@ export type Database = {
       v_idea_status_counts: { Row: VIdeaStatusCountRow; Relationships: [] }
       v_idea_status_audit: { Row: VIdeaStatusAuditRow; Relationships: [] }
     }
-    Functions: Record<string, never>
+    Functions: {
+      submit_idea: {
+        Args: { p_community_id: number; p_promotion_id: number; p_theme: string; p_description: string }
+        Returns: undefined
+      }
+      change_idea_status: {
+        Args: { p_idea_id: string; p_to: IdeaStatusCode; p_reason: string | null; p_expected_version: number | null }
+        Returns: IdeaRow
+      }
+      mark_publication_published: {
+        Args: { p_id: string; p_expected_version: number }
+        Returns: PublicationRow
+      }
+      create_idea_and_publication: {
+        Args: {
+          p_community_id: number
+          p_promotion_id: number
+          p_theme: string
+          p_description: string
+          p_title: string
+          p_scheduled_at: string
+        }
+        Returns: PublicationRow
+      }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }

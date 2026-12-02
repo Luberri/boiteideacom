@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import logoImg from '@/assets/logo.png';
 import { BoutonAction } from '@/components/ui/boutonAction';
 import { ChampInput } from '@/components/ui/FormFields';
-import { adminsService, authService } from '@/lib/supabaseClient';
-
-const MESSAGE_ECHEC = 'Identifiants invalides ou accès refusé.';
+import { ServiceError } from '@/lib/supabaseClient';
+import { MESSAGE_ECHEC_CONNEXION, useAdminSession } from '@/lib/adminSession';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { connecter } = useAdminSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -20,21 +20,10 @@ export function LoginPage() {
     setChargement(true);
 
     try {
-      await authService.signIn(email, password);
-
-      // Le compte doit exister dans la table `admins`, sinon accès refusé.
-      const admin = await adminsService.getCurrent();
-      if (!admin) {
-        await authService.signOut();
-      console.error('Login error: tsyu admin', )
-
-        setErreur(MESSAGE_ECHEC);
-        return;
-      }
-
-      navigate('/admin/idees/nouvelle');
-    } catch (e) {
-      console.error('Login error:', e)
+      await connecter(email, password);
+      navigate('/admin/idees/nouvelle', { replace: true });
+    } catch (err) {
+      setErreur(err instanceof ServiceError ? err.message : MESSAGE_ECHEC_CONNEXION);
     } finally {
       setChargement(false);
     }

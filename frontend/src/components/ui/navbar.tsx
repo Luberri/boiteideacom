@@ -20,7 +20,7 @@ export function Navbar({
     <aside
       aria-label="Navigation principale"
       className={`
-        w-64 shrink-0 min-h-screen
+        w-64 shrink-0 h-screen sticky top-0 self-start overflow-y-auto
         bg-brand-primary text-white
         flex flex-col justify-between
         px-4 pt-6 pb-2 select-none

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lightbulb, Search, User } from 'lucide-react';
+import { Lightbulb, Search } from 'lucide-react';
 import { Navbar, type NavSection } from '@/components/ui/navbar';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
+import { AdminUserMenu } from '@/components/ui/AdminUserMenu';
+import { useCommunityId } from '@/lib/adminSession';
 import {
   Table,
   TableBody,
@@ -12,7 +14,6 @@ import {
   TableRow,
 } from '@/components/ui/Table';
 import {
-  authService,
   ideasService,
   promotionsService,
   ServiceError,
@@ -24,10 +25,6 @@ import type {
   PromotionRow,
   VIdeaRow,
 } from '@/types/database';
-
-interface IdeesElevesPageProps {
-  communityId: number;
-}
 
 const BADGE_STATUT_CLASS: Record<IdeaStatusCode, string> = {
   nouvelle: 'bg-table-bg text-brand-primary',
@@ -46,8 +43,9 @@ function formaterDate(isoDate: string): string {
   }).format(date);
 }
 
-export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
+export function IdeesElevesPage() {
   const navigate = useNavigate();
+  const communityId = useCommunityId();
 
   const [idees, setIdees] = useState<VIdeaRow[]>([]);
   const [promotions, setPromotions] = useState<PromotionRow[]>([]);
@@ -112,34 +110,20 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
     void chargerIdees();
   }, [chargerIdees]);
 
-  const handleInserer = async (idee: VIdeaRow) => {
+  // Insérer : on choisit d'abord la date sur le calendrier (l'idée est retenue à la validation du formulaire)
+  const handleInserer = (idee: VIdeaRow) => {
     if (idee.status_code !== 'nouvelle') return;
-    setActionEnCoursId(idee.id);
-    setErreur(null);
-    try {
-      const adminId = await authService.getUserId();
-      await ideasService.retenir(idee.id, adminId);
-      await chargerIdees();
-    } catch (err) {
-      setErreur(
-        err instanceof ServiceError
-          ? err.message
-          : "Impossible d'insérer cette idée.",
-      );
-    } finally {
-      setActionEnCoursId(null);
-    }
+    navigate(`/calendrier?idee=${idee.id}`);
   };
 
   const handleRejeter = async (idee: VIdeaRow) => {
     if (idee.status_code !== 'nouvelle') return;
-    const raison =
-      window.prompt('Raison du rejet (optionnelle) :', '') ?? undefined;
+    const saisie = window.prompt('Raison du rejet (optionnelle) :', '');
+    if (saisie === null) return; // annulation : on abandonne le rejet
     setActionEnCoursId(idee.id);
     setErreur(null);
     try {
-      const adminId = await authService.getUserId();
-      await ideasService.rejeter(idee.id, raison?.trim() || 'Refusée', adminId);
+      await ideasService.rejeter(idee.id, saisie.trim() || 'Refusée', idee.version);
       await chargerIdees();
     } catch (err) {
       setErreur(
@@ -158,7 +142,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
     } else if (section === 'calendrier') {
       navigate('/calendrier');
     } else {
-      navigate('/admin');
+      navigate('/admin/idees');
     }
   };
 
@@ -171,14 +155,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
 
       <div className="flex-1 flex flex-col min-w-0 px-6 py-6 sm:px-10 lg:px-14">
         <div className="flex justify-end mb-2">
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2 text-base font-medium text-brand-primary hover:opacity-80 cursor-pointer"
-          >
-            <User className="w-5 h-5" aria-hidden="true" />
-            <span>Admin</span>
-          </button>
+          <AdminUserMenu />
         </div>
 
         <header className="flex flex-wrap items-center justify-between gap-4 mb-7">
@@ -333,7 +310,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
                           couleur={actionActive ? '#78B72A' : '#BDBDBD'}
                           apparence="solid"
                           disabled={!actionActive}
-                          onClick={() => void handleInserer(idee)}
+                          onClick={() => handleInserer(idee)}
                           className="w-full rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-100 disabled:cursor-not-allowed"
                         >
                           Insérer

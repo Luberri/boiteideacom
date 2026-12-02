@@ -1,65 +1,32 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Calendar as CalendarIcon,
   ChevronDown,
   Download,
-  User,
 } from 'lucide-react';
 import { Navbar, type NavSection } from '@/components/ui/navbar';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
-import { publicationsService, ServiceError } from '@/lib/supabaseClient';
-import type { VPublicationRow } from '@/types/database';
+import { AdminUserMenu } from '@/components/ui/AdminUserMenu';
+import { useCommunityId } from '@/lib/adminSession';
+import { Calendrier } from '@/components/ui/Calendrier';
+import { usePublicationsDuMois } from '@/hooks/usePublicationsDuMois';
+import { MOIS_FR } from '@/lib/calendrier';
 
-interface CalendrierPageProps {
-  communityId: number;
-}
-
-const JOURS_SEMAINE = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const;
-
-const MOIS_FR = [
-  { value: 0, label: 'Janvier' },
-  { value: 1, label: 'Février' },
-  { value: 2, label: 'Mars' },
-  { value: 3, label: 'Avril' },
-  { value: 4, label: 'Mai' },
-  { value: 5, label: 'Juin' },
-  { value: 6, label: 'Juillet' },
-  { value: 7, label: 'Août' },
-  { value: 8, label: 'Septembre' },
-  { value: 9, label: 'Octobre' },
-  { value: 10, label: 'Novembre' },
-  { value: 11, label: 'Décembre' },
-] as const;
-
-function getBornesMoisIso(annee: number, moisIndex: number): {
-  from: string;
-  to: string;
-} {
-  const debut = new Date(annee, moisIndex, 1, 0, 0, 0, 0);
-  const fin = new Date(annee, moisIndex + 1, 0, 23, 59, 59, 999);
-  return {
-    from: debut.toISOString(),
-    to: fin.toISOString(),
-  };
-}
-
-function getCleJourLocal(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function CalendrierPage({ communityId }: CalendrierPageProps) {
+export function CalendrierPage() {
   const navigate = useNavigate();
+  const communityId = useCommunityId();
+  const [searchParams] = useSearchParams();
+  const ideeId = searchParams.get('idee');
   const maintenant = useMemo(() => new Date(), []);
 
   const [mois, setMois] = useState<number>(maintenant.getMonth());
   const [annee, setAnnee] = useState<number>(maintenant.getFullYear());
-  const [publications, setPublications] = useState<VPublicationRow[]>([]);
-  const [chargement, setChargement] = useState(true);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const { publications, publicationsParJour, chargement, erreur } = usePublicationsDuMois(
+    communityId,
+    annee,
+    mois,
+  );
 
   const anneesDisponibles = useMemo(() => {
     const anneeCourante = maintenant.getFullYear();
@@ -70,93 +37,6 @@ export function CalendrierPage({ communityId }: CalendrierPageProps) {
       anneeCourante + 2,
     ];
   }, [maintenant]);
-
-  const chargerPublications = useCallback(async () => {
-    setChargement(true);
-    setErreur(null);
-    try {
-      const { from, to } = getBornesMoisIso(annee, mois);
-      const page = await publicationsService.list(communityId, {
-        from,
-        to,
-        page: 1,
-        pageSize: 100,
-      });
-      setPublications(page.data);
-    } catch (err) {
-      setErreur(
-        err instanceof ServiceError
-          ? err.message
-          : 'Impossible de charger les publications du mois.',
-      );
-    } finally {
-      setChargement(false);
-    }
-  }, [communityId, annee, mois]);
-
-  useEffect(() => {
-    void chargerPublications();
-  }, [chargerPublications]);
-
-  // Regroupement des publications par jour (YYYY-MM-DD)
-  const publicationsParJour = useMemo(() => {
-    const map = new Map<string, VPublicationRow[]>();
-    for (const pub of publications) {
-      if (!pub.scheduled_at) continue;
-      const dt = new Date(pub.scheduled_at);
-      if (Number.isNaN(dt.getTime())) continue;
-      const cle = getCleJourLocal(dt);
-      const existantes = map.get(cle) ?? [];
-      existantes.push(pub);
-      map.set(cle, existantes);
-    }
-    return map;
-  }, [publications]);
-
-  // Construction des cases du mois (début semaine Lundi = 0)
-  const casesCalendrier = useMemo(() => {
-    const premierJour = new Date(annee, mois, 1);
-    const decalageLundi = (premierJour.getDay() + 6) % 7;
-    const nbJoursDansMois = new Date(annee, mois + 1, 0).getDate();
-
-    const cases: Array<{
-      cle: string;
-      jour: number | null;
-      pubs: VPublicationRow[];
-    }> = [];
-
-    for (let i = 0; i < decalageLundi; i++) {
-      cases.push({
-        cle: `vide-avant-${i}`,
-        jour: null,
-        pubs: [],
-      });
-    }
-
-    for (let jour = 1; jour <= nbJoursDansMois; jour++) {
-      const dateCourante = new Date(annee, mois, jour);
-      const cle = getCleJourLocal(dateCourante);
-      cases.push({
-        cle,
-        jour,
-        pubs: publicationsParJour.get(cle) ?? [],
-      });
-    }
-
-    const resteLigne = cases.length % 7;
-    if (resteLigne !== 0) {
-      const manquants = 7 - resteLigne;
-      for (let i = 0; i < manquants; i++) {
-        cases.push({
-          cle: `vide-apres-${i}`,
-          jour: null,
-          pubs: [],
-        });
-      }
-    }
-
-    return cases;
-  }, [annee, mois, publicationsParJour]);
 
   const handleExporterExcelCsv = () => {
     const labelMois =
@@ -191,6 +71,14 @@ export function CalendrierPage({ communityId }: CalendrierPageProps) {
     URL.revokeObjectURL(url);
   };
 
+  const handleSelectJour = (cleJour: string) => {
+    navigate(
+      ideeId
+        ? `/admin/idees/${ideeId}?date=${cleJour}`
+        : `/admin/idees/nouvelle?date=${cleJour}`,
+    );
+  };
+
   const handleSelectNav = (section: NavSection) => {
     if (section === 'nouvelle-idee') {
       navigate('/admin/idees/nouvelle');
@@ -208,14 +96,7 @@ export function CalendrierPage({ communityId }: CalendrierPageProps) {
       <div className="flex-1 flex flex-col min-w-0 px-6 py-6 sm:px-10 lg:px-14">
         {/* Barre supérieure : lien Admin */}
         <div className="flex justify-end mb-2 print:hidden">
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2 text-base font-medium text-brand-primary hover:opacity-80 cursor-pointer"
-          >
-            <User className="w-5 h-5" aria-hidden="true" />
-            <span>Admin</span>
-          </button>
+          <AdminUserMenu />
         </div>
 
         {/* En-tête : Titre + bouton Exporter en PDF/Excel */}
@@ -293,6 +174,12 @@ export function CalendrierPage({ communityId }: CalendrierPageProps) {
           ) : null}
         </section>
 
+        {ideeId ? (
+          <p className="mb-5 text-sm font-medium text-brand-primary">
+            Cliquez sur un jour pour planifier la publication de l’idée sélectionnée.
+          </p>
+        ) : null}
+
         {erreur ? (
           <div
             role="alert"
@@ -303,73 +190,52 @@ export function CalendrierPage({ communityId }: CalendrierPageProps) {
         ) : null}
 
         {/* Grille du calendrier */}
-        <div className="w-full rounded-3xl border-[1.5px] border-brand-primary overflow-hidden bg-white">
-          {/* Jours de la semaine */}
-          <div className="grid grid-cols-7 bg-table-bg border-b-[1.5px] border-brand-primary">
-            {JOURS_SEMAINE.map((jourNom) => (
-              <div
-                key={jourNom}
-                className="py-3.5 text-center font-sans text-base font-semibold text-brand-primary"
-              >
-                {jourNom}
+        <Calendrier
+          variante="complet"
+          annee={annee}
+          mois={mois}
+          onSelect={handleSelectJour}
+          renderJour={(cle) => {
+            const pubs = publicationsParJour.get(cle) ?? [];
+            if (pubs.length === 0) return null;
+            return (
+              <div className="mt-1.5 flex flex-col gap-1">
+                {pubs.map((pub) => {
+                  const estPubliee =
+                    pub.status_code === 'publiee' ||
+                    Boolean(pub.published_at);
+                  const libelle =
+                    pub.title || pub.idea_theme || 'Publication';
+
+                  return (
+                    <button
+                      key={pub.id}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (pub.idea_id) {
+                          navigate(`/admin/idees/${pub.idea_id}`);
+                        }
+                      }}
+                      title={libelle}
+                      className={`
+                        w-full truncate rounded-md px-2 py-0.5 text-left text-[11px] font-medium transition-opacity
+                        ${pub.idea_id ? 'cursor-pointer hover:opacity-85' : 'cursor-default'}
+                        ${
+                          estPubliee
+                            ? 'bg-brand-accent/80 text-brand-primary'
+                            : 'bg-table-bg text-brand-primary'
+                        }
+                      `}
+                    >
+                      {libelle}
+                    </button>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-
-          {/* Cases des jours */}
-          <div className="grid grid-cols-7 divide-x divide-y divide-brand-primary/25">
-            {casesCalendrier.map((cellule) => (
-              <div
-                key={cellule.cle}
-                className="min-h-[86px] sm:min-h-[96px] p-2.5 flex flex-col justify-between bg-white"
-              >
-                {cellule.jour !== null ? (
-                  <>
-                    <span className="font-sans text-base font-semibold text-brand-primary leading-none">
-                      {cellule.jour}
-                    </span>
-
-                    {cellule.pubs.length > 0 ? (
-                      <div className="mt-1.5 flex flex-col gap-1">
-                        {cellule.pubs.map((pub) => {
-                          const estPubliee =
-                            pub.status_code === 'publiee' ||
-                            Boolean(pub.published_at);
-                          const libelle =
-                            pub.title || pub.idea_theme || 'Publication';
-
-                          return (
-                            <button
-                              key={pub.id}
-                              type="button"
-                              onClick={() => {
-                                if (pub.idea_id) {
-                                  navigate(`/admin/idees/${pub.idea_id}`);
-                                }
-                              }}
-                              title={libelle}
-                              className={`
-                                w-full truncate rounded-md px-2 py-0.5 text-left text-[11px] font-medium transition-opacity
-                                ${pub.idea_id ? 'cursor-pointer hover:opacity-85' : 'cursor-default'}
-                                ${
-                                  estPubliee
-                                    ? 'bg-brand-accent/80 text-brand-primary'
-                                    : 'bg-table-bg text-brand-primary'
-                                }
-                              `}
-                            >
-                              {libelle}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </div>
+            );
+          }}
+        />
       </div>
     </div>
   );

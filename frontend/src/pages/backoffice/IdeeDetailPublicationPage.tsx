@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Calendar, Clock, Lightbulb, User } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Calendar, CalendarDays, Clock, Lightbulb } from 'lucide-react';
 import { Navbar, type NavSection } from '@/components/ui/navbar';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
+import { MiniCalendrier } from '@/components/ui/MiniCalendrier';
+import { AdminUserMenu } from '@/components/ui/AdminUserMenu';
+import { useCommunityId } from '@/lib/adminSession';
 import { BoutonVariante } from '@/components/ui/BoutonVariante';
 import {
   ChampInput,
@@ -10,7 +13,6 @@ import {
   ChampTextarea,
 } from '@/components/ui/FormFields';
 import {
-  authService,
   ideasService,
   promotionsService,
   publicationsService,
@@ -22,10 +24,6 @@ import type {
   VPublicationRow,
 } from '@/types/database';
 
-interface IdeeDetailPublicationPageProps {
-  communityId: number;
-}
-
 function getDateParDefaut(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -34,12 +32,16 @@ function getDateParDefaut(): string {
   return `${y}-${m}-${d}`;
 }
 
-export function IdeeDetailPublicationPage({
-  communityId,
-}: IdeeDetailPublicationPageProps) {
+export function IdeeDetailPublicationPage() {
   const navigate = useNavigate();
+  const communityId = useCommunityId();
   const { id } = useParams<{ id?: string }>();
   const estModeCreation = !id || id === 'nouvelle';
+  const [searchParams] = useSearchParams();
+  const dateParam = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('date') ?? '')
+    ? (searchParams.get('date') as string)
+    : null;
+  const [calendrierOuvert, setCalendrierOuvert] = useState(false);
 
   const [idee, setIdee] = useState<VIdeaRow | null>(null);
   const [pubExistante, setPubExistante] = useState<VPublicationRow | null>(
@@ -50,7 +52,7 @@ export function IdeeDetailPublicationPage({
 
   const [theme, setTheme] = useState('');
   const [description, setDescription] = useState('');
-  const [datePublication, setDatePublication] = useState(getDateParDefaut);
+  const [datePublication, setDatePublication] = useState(() => dateParam ?? getDateParDefaut());
   const [heurePublication, setHeurePublication] = useState('11:45');
 
   const [chargement, setChargement] = useState(true);
@@ -80,7 +82,7 @@ export function IdeeDetailPublicationPage({
           setPubExistante(null);
           setTheme('');
           setDescription('');
-          setDatePublication(getDateParDefaut());
+          setDatePublication(dateParam ?? getDateParDefaut());
           setHeurePublication('11:45');
           return;
         }
@@ -101,6 +103,8 @@ export function IdeeDetailPublicationPage({
         setPubExistante(pub);
         setTheme(pub?.title ?? dataIdee.theme);
         setDescription(dataIdee.description);
+
+        if (!pub && dateParam) setDatePublication(dateParam);
 
         if (pub?.scheduled_at) {
           const dt = new Date(pub.scheduled_at);
@@ -131,7 +135,7 @@ export function IdeeDetailPublicationPage({
     return () => {
       actif = false;
     };
-  }, [communityId, estModeCreation, id]);
+  }, [communityId, estModeCreation, id, dateParam]);
 
   const handleNouvelAjout = () => {
     setErreur(null);
@@ -157,7 +161,6 @@ export function IdeeDetailPublicationPage({
       const scheduledIso = new Date(
         `${datePublication}T${heurePublication}:00`,
       ).toISOString();
-      const userId = await authService.getUserId();
       const titrePropre = theme.trim();
       const descriptionPropre = description.trim();
 
@@ -177,12 +180,15 @@ export function IdeeDetailPublicationPage({
             },
           );
         } else {
+          // Idée encore « nouvelle » : on la retient avant de planifier sa publication
+          if (idee.status_code === 'nouvelle') {
+            await ideasService.retenir(idee.id, idee.version);
+          }
           await publicationsService.create({
             community_id: communityId,
             idea_id: idee.id,
             title: titrePropre,
             scheduled_at: scheduledIso,
-            created_by: userId,
           });
         }
       } else {
@@ -195,19 +201,13 @@ export function IdeeDetailPublicationPage({
           );
         }
 
-        const nouvelleIdee = await ideasService.create({
+        await publicationsService.createWithNewIdea({
           community_id: communityId,
           promotion_id: promoChoisie,
           theme: titrePropre,
           description: descriptionPropre,
-        });
-
-        await publicationsService.create({
-          community_id: communityId,
-          idea_id: nouvelleIdee.id,
           title: titrePropre,
           scheduled_at: scheduledIso,
-          created_by: userId,
         });
       }
 
@@ -240,14 +240,7 @@ export function IdeeDetailPublicationPage({
       <div className="flex-1 flex flex-col min-w-0 px-6 py-6 sm:px-10 lg:px-14">
         {/* Barre supérieure : lien Admin */}
         <div className="flex justify-end mb-2">
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2 text-base font-medium text-brand-primary hover:opacity-80 cursor-pointer"
-          >
-            <User className="w-5 h-5" aria-hidden="true" />
-            <span>Admin</span>
-          </button>
+          <AdminUserMenu />
         </div>
 
         {/* En-tête : Titre + bouton + Insérer */}
@@ -289,10 +282,11 @@ export function IdeeDetailPublicationPage({
             Chargement des détails...
           </p>
         ) : (
+          <div className="flex flex-col lg:flex-row items-start gap-8">
           <form
             id="form-detail-publication"
             onSubmit={handleSubmit}
-            className="w-full max-w-4xl flex flex-col gap-7"
+            className="w-full max-w-4xl flex-1 flex flex-col gap-7"
           >
             {/* Thème (+ Promotion uniquement en mode ajout libre) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl">
@@ -381,11 +375,24 @@ export function IdeeDetailPublicationPage({
               </div>
             </div>
 
+            <div>
+              <BoutonVariante
+                variante="transparent"
+                type="button"
+                onClick={() => setCalendrierOuvert((o) => !o)}
+                aria-expanded={calendrierOuvert}
+                className="rounded-xl px-5 py-2.5 text-base font-medium gap-2"
+              >
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                <span>{calendrierOuvert ? 'Masquer le calendrier' : 'Afficher le calendrier'}</span>
+              </BoutonVariante>
+            </div>
+
             {/* Boutons Annuler / Valider en bas à droite */}
             <div className="flex flex-wrap items-center justify-end gap-4 pt-6">
               <BoutonVariante
                 variante="transparent"
-                onClick={() => navigate('/admin')}
+                onClick={() => navigate('/admin/idees')}
                 className="rounded-2xl px-8 py-3.5 text-lg font-medium"
               >
                 Annuler
@@ -401,6 +408,13 @@ export function IdeeDetailPublicationPage({
               </BoutonVariante>
             </div>
           </form>
+
+          {calendrierOuvert ? (
+            <div className="w-full lg:w-80 shrink-0">
+              <MiniCalendrier value={datePublication} onSelect={setDatePublication} />
+            </div>
+          ) : null}
+          </div>
         )}
       </div>
     </div>
