@@ -48,7 +48,7 @@ useNavigate();
           </div>
         </div>
 
-        {/* Illustration ancrée en bas à droite de l'écran */}
+        {/* Illustration ancrée en bas à droite nnnn de l'écran */}
         <img
           src={Image2}
           alt="Main pointant vers une ampoule d'idée"
