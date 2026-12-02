@@ -8,8 +8,18 @@ interface AccueilPagePageProps {
 }
 
 export function AccueilPage({ onProposerIdee }: AccueilPagePageProps) {
-useNavigate(); 
-   return (
+  const navigate = useNavigate();
+
+  // Déclenche la fonction du parent si elle existe, sinon utilise la redirection par défaut
+  const handleProposerIdee = () => {
+    if (onProposerIdee) {
+      onProposerIdee();
+    } else {
+      navigate('/proposer');
+    }
+  };
+
+  return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#FFFFFF] text-brand-primary font-sans flex flex-col">
       {/* Logo en haut à gauche */}
       <header className="relative z-20 px-8 pt-6 md:px-14 md:pt-8 shrink-0">
@@ -39,7 +49,7 @@ useNavigate();
 
             <div className="pt-2">
               <BoutonAction
-                onClick={onProposerIdee}
+                onClick={handleProposerIdee}
                 className="px-9 py-4 text-lg sm:text-xl rounded-[18px]"
               >
                 Proposer une idée
@@ -48,7 +58,7 @@ useNavigate();
           </div>
         </div>
 
-        {/* Illustration ancrée en bas à droite nnnn de l'écran */}
+        {/* Illustration ancrée en bas à droite de l'écran */}
         <img
           src={Image2}
           alt="Main pointant vers une ampoule d'idée"
