@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import logoImg from '@/assets/logo.png';
-import { BoutonAction } from '@/components/ui/boutonAction';
+import { BoutonAction } from '@/components/ui/BoutonAction';
 import Image2 from '@/assets/Image2.png';
 
 interface AccueilPagePageProps {
@@ -8,7 +8,7 @@ interface AccueilPagePageProps {
 }
 
 export function AccueilPage({ onProposerIdee }: AccueilPagePageProps) {
-const navigate = useNavigate(); 
+useNavigate(); 
    return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#FFFFFF] text-brand-primary font-sans flex flex-col">
       {/* Logo en haut à gauche */}
@@ -39,7 +39,7 @@ const navigate = useNavigate();
 
             <div className="pt-2">
               <BoutonAction
-                onClick={() => navigate('/proposer')}
+                onClick={onProposerIdee}
                 className="px-9 py-4 text-lg sm:text-xl rounded-[18px]"
               >
                 Proposer une idée

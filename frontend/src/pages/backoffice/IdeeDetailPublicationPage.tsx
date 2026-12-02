@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Calendar, CalendarDays, Clock, Lightbulb } from 'lucide-react';
-import { Navbar, type NavSection } from '@/components/ui/navbar';
+import { Navbar, type NavSection } from '@/components/ui/Navbar';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
 import { MiniCalendrier } from '@/components/ui/MiniCalendrier';
 import { AdminUserMenu } from '@/components/ui/AdminUserMenu';
 import { useCommunityId } from '@/lib/adminSession';
-import { BoutonVariante } from '@/components/ui/BoutonVariante';
 import {
   ChampInput,
   ChampSelect,
@@ -23,6 +22,7 @@ import type {
   VIdeaRow,
   VPublicationRow,
 } from '@/types/database';
+import { BoutonVariante } from '@/components/ui/BoutonVariante';
 
 function getDateParDefaut(): string {
   const now = new Date();

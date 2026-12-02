@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import logoImg from '@/assets/logo.png';
 import bottomImage from '@/assets/Image1.png';
-import { BoutonAction } from '@/components/ui/boutonAction';
+import { BoutonAction } from '@/components/ui/BoutonAction';
 import {
   ChampInput,
   ChampSelect,

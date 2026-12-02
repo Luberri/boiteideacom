@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import logoImg from '@/assets/logo.png';
-import { BoutonAction } from '@/components/ui/boutonAction';
+import { BoutonAction } from '@/components/ui/BoutonAction';
 import { ChampInput } from '@/components/ui/FormFields';
 import { ServiceError } from '@/lib/supabaseClient';
 import { MESSAGE_ECHEC_CONNEXION, useAdminSession } from '@/lib/adminSession';

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lightbulb, Search } from 'lucide-react';
-import { Navbar, type NavSection } from '@/components/ui/navbar';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
 import { AdminUserMenu } from '@/components/ui/AdminUserMenu';
 import { useCommunityId } from '@/lib/adminSession';
@@ -25,6 +24,7 @@ import type {
   PromotionRow,
   VIdeaRow,
 } from '@/types/database';
+import { Navbar, NavSection } from '@/components/ui/Navbar';
 
 const BADGE_STATUT_CLASS: Record<IdeaStatusCode, string> = {
   nouvelle: 'bg-table-bg text-brand-primary',

@@ -5,7 +5,7 @@ import {
   ChevronDown,
   Download,
 } from 'lucide-react';
-import { Navbar, type NavSection } from '@/components/ui/navbar';
+import { Navbar, type NavSection } from '@/components/ui/Navbar';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
 import { AdminUserMenu } from '@/components/ui/AdminUserMenu';
 import { useCommunityId } from '@/lib/adminSession';
@@ -53,7 +53,7 @@ export function CalendrierPage() {
         return [
           dateFormatee,
           titre,
-          p.status_label ?? p.status_code ?? '',
+          p.status_code ?? '',
           p.promotion_code ?? '',
           p.idea_id ?? '',
         ].join(';');
