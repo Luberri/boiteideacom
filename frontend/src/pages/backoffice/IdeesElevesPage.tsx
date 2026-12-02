@@ -33,6 +33,14 @@ const BADGE_STATUT_CLASS: Record<IdeaStatusCode, string> = {
   rejetee: 'bg-reject text-[#991B1B]',
 };
 
+// Gabarit commun aux boutons d'action du tableau : même hauteur, largeur, bordure et texte.
+// Le préfixe "!" (important) est indispensable : BoutonCouleur définit déjà
+// rounded-xl / px-6 / py-2.5 / text-lg, et sans "!" ces classes l'emportent
+// selon l'ordre du CSS généré (c'est ce qui rendait les boutons différents).
+const BOUTON_ACTION_BASE =
+  'box-border !w-full !h-8 !px-3 !py-0 !rounded-md !text-xs !leading-none ' +
+  'inline-flex items-center justify-center border font-medium whitespace-nowrap';
+
 function formaterDate(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;
@@ -311,7 +319,7 @@ export function IdeesElevesPage() {
                           apparence="solid"
                           disabled={!actionActive}
                           onClick={() => handleInserer(idee)}
-                          className="w-full rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-100 disabled:cursor-not-allowed"
+                          className={`${BOUTON_ACTION_BASE} disabled:!opacity-100 disabled:!pointer-events-auto disabled:!cursor-not-allowed`}
                         >
                           Insérer
                         </BoutonCouleur>
@@ -321,7 +329,7 @@ export function IdeesElevesPage() {
                           disabled={!actionActive}
                           onClick={() => void handleRejeter(idee)}
                           className={`
-                            w-full rounded-md border px-3 py-1 text-xs font-medium transition-colors
+                            ${BOUTON_ACTION_BASE} transition-colors
                             ${
                               actionActive
                                 ? 'border-[#FE0101] text-[#FE0101] bg-white hover:bg-reject cursor-pointer'

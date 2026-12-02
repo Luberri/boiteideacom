@@ -1,4 +1,4 @@
-import { Bell, Calendar, Lightbulb } from 'lucide-react';
+import { CalendarDays, Lightbulb, PlusCircle } from 'lucide-react';
 import logoImg from '@/assets/logo.png';
 import bottomImage from '@/assets/Image1.png';
 import { NavItemBouton } from './NavItemBouton';
@@ -38,25 +38,28 @@ export function Navbar({
         </div>
 
         <nav className="flex flex-col gap-3">
+          {/* Lightbulb : le symbole universel de l'idée */}
           <NavItemBouton
             label="Idées des élèves"
-            icon={<Lightbulb className="w-6 h-6" />}
+            icon={<Lightbulb className="w-6 h-6" aria-hidden="true" />}
             active={activeSection === 'idees-eleves'}
             onClick={() => onSelectSection?.('idees-eleves')}
             className="w-full justify-start px-5 py-3.5"
           />
 
+          {/* CalendarDays : un calendrier avec jours, plus lisible que Calendar seul */}
           <NavItemBouton
             label="Calendrier"
-            icon={<Calendar className="w-6 h-6" />}
+            icon={<CalendarDays className="w-6 h-6" aria-hidden="true" />}
             active={activeSection === 'calendrier'}
             onClick={() => onSelectSection?.('calendrier')}
             className="w-full justify-start px-5 py-3.5"
           />
 
+          {/* PlusCircle : action de création (la cloche évoquait des notifications) */}
           <NavItemBouton
             label="Nouvelle idée"
-            icon={<Bell className="w-6 h-6" />}
+            icon={<PlusCircle className="w-6 h-6" aria-hidden="true" />}
             active={activeSection === 'nouvelle-idee'}
             onClick={() => onSelectSection?.('nouvelle-idee')}
             className="w-full justify-start px-5 py-3.5"
