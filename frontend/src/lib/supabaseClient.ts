@@ -2,9 +2,7 @@ import { createClient, type PostgrestError } from '@supabase/supabase-js'
 import {
   IDEA_STATUS_ID,
   type AdminRow,
-  type CommunityInsert,
   type CommunityRow,
-  type CommunityUpdate,
   type IdeaInsert,
   type IdeaRow,
   type IdeaStatusCode,
@@ -60,6 +58,12 @@ export class ConflitVersionError extends ServiceError {
 function unwrap<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) throw new ServiceError(res.error.message, res.error.code, res.error)
   return res.data as T
+}
+
+/** Convertit une erreur renvoyée par une fonction RPC (messages levés par `raise exception`). */
+function rpcError(e: PostgrestError): never {
+  if (e.message === 'VERSION_CONFLICT') throw new ConflitVersionError()
+  throw new ServiceError(e.message, e.code, e)
 }
 
 export interface Page<T> {
@@ -124,7 +128,7 @@ export const authService = {
 }
 
 // ---------------------------------------------------------------------
-// Communautés
+// Communautés (lecture seule : la gestion se fait en SQL / dashboard)
 // ---------------------------------------------------------------------
 export const communitiesService = {
   async list(): Promise<CommunityRow[]> {
@@ -135,15 +139,6 @@ export const communitiesService = {
   },
   async getBySlug(slug: string): Promise<CommunityRow | null> {
     return unwrap(await supabase.from('communities').select('*').eq('slug', slug).maybeSingle())
-  },
-  async create(input: CommunityInsert): Promise<CommunityRow> {
-    return unwrap(await supabase.from('communities').insert(input).select().single())
-  },
-  async update(id: number, patch: CommunityUpdate): Promise<CommunityRow> {
-    return unwrap(await supabase.from('communities').update(patch).eq('id', id).select().single())
-  },
-  async remove(id: number): Promise<void> {
-    unwrap(await supabase.from('communities').delete().eq('id', id))
   },
 }
 
@@ -228,83 +223,60 @@ export const ideasService = {
     return unwrap(await supabase.from('v_ideas').select('*').eq('id', id).maybeSingle())
   },
 
-  /** Crée une idée (statut « nouvelle ») et son entrée initiale d'historique. */
-  async create(input: IdeaCreateInput): Promise<IdeaRow> {
+  /**
+   * Envoi public (anonyme) via la RPC `submit_idea` : crée l'idée (statut « nouvelle »)
+   * et son historique initial dans une seule transaction. Ne renvoie rien (anon ne peut pas relire).
+   */
+  async create(input: IdeaCreateInput): Promise<void> {
     const erreurs = validerIdee(input)
     if (erreurs.length) throw new ServiceError(erreurs.join(' '), 'VALIDATION')
-    const row: IdeaInsert = {
-      community_id: input.community_id,
-      promotion_id: input.promotion_id,
-      theme: input.theme.trim(),
-      description: input.description.trim(),
-      reason: RAISON_PAR_DEFAUT,
-      is_anonymous: true,
-      author_name: null,
-    }
-    const idea = unwrap(await supabase.from('ideas').insert(row).select().single())
-    unwrap(
-      await supabase.from('idea_status_history').insert({
-        idea_id: idea.id,
-        from_status_id: null,
-        to_status_id: idea.status_id,
-      }),
-    )
-    return idea
+    const { error } = await supabase.rpc('submit_idea', {
+      p_community_id: input.community_id,
+      p_promotion_id: input.promotion_id,
+      p_theme: input.theme.trim(),
+      p_description: input.description.trim(),
+    })
+    if (error) rpcError(error)
   },
 
-  /** Modification avec verrou optimiste : la version est incrémentée côté client. */
+  /** Modification avec verrou optimiste : la version est incrémentée par le trigger `bump_version`. */
   async update(id: string, expectedVersion: number, patch: IdeaEditInput): Promise<IdeaRow> {
-    const res = await supabase
-      .from('ideas')
-      .update({ ...patch, version: expectedVersion + 1 })
-      .eq('id', id)
-      .eq('version', expectedVersion)
-      .select()
-      .maybeSingle()
-    const idea = unwrap(res)
-    if (!idea) throw new ConflitVersionError()
-    return idea
-  },
-
-  /** Change le statut + écrit l'historique. Les règles de transition sont à valider côté backend. */
-  async changeStatus(
-    id: string,
-    toStatus: IdeaStatusCode,
-    opts: { reason?: string; changedBy?: string | null; expectedVersion?: number } = {},
-  ): Promise<IdeaRow> {
-    const courant = unwrap(
-      await supabase.from('ideas').select('status_id, version').eq('id', id).single(),
-    )
-    const version = opts.expectedVersion ?? courant.version
-    const toId = IDEA_STATUS_ID[toStatus]
-    if (courant.status_id === toId) throw new ServiceError('Le statut est déjà celui demandé.', 'NO_CHANGE')
-
     const idea = unwrap(
       await supabase
         .from('ideas')
-        .update({ status_id: toId, version: version + 1 })
+        .update(patch) // jamais de `version` ni `status_id` ici : colonnes non autorisées
         .eq('id', id)
-        .eq('version', version)
+        .eq('version', expectedVersion)
         .select()
         .maybeSingle(),
     )
     if (!idea) throw new ConflitVersionError()
-
-    unwrap(
-      await supabase.from('idea_status_history').insert({
-        idea_id: id,
-        from_status_id: courant.status_id,
-        to_status_id: toId,
-        reason: opts.reason?.slice(0, 300) ?? null,
-        changed_by: opts.changedBy ?? null,
-      }),
-    )
     return idea
   },
 
-  retenir: (id: string, changedBy?: string | null) => ideasService.changeStatus(id, 'retenue', { changedBy }),
-  rejeter: (id: string, reason: string, changedBy?: string | null) =>
-    ideasService.changeStatus(id, 'rejetee', { reason, changedBy }),
+  /**
+   * Change le statut + écrit l'historique, de façon atomique, via la RPC `change_idea_status`.
+   * L'identité (changed_by) vient du JWT côté base ; les règles de transition y sont aussi vérifiées.
+   */
+  async changeStatus(
+    id: string,
+    toStatus: IdeaStatusCode,
+    opts: { reason?: string; expectedVersion?: number } = {},
+  ): Promise<IdeaRow> {
+    const { data, error } = await supabase.rpc('change_idea_status', {
+      p_idea_id: id,
+      p_to: toStatus,
+      p_reason: opts.reason ?? null,
+      p_expected_version: opts.expectedVersion ?? null,
+    })
+    if (error) rpcError(error)
+    return data as IdeaRow
+  },
+
+  retenir: (id: string, expectedVersion?: number) =>
+    ideasService.changeStatus(id, 'retenue', { expectedVersion }),
+  rejeter: (id: string, reason: string, expectedVersion?: number) =>
+    ideasService.changeStatus(id, 'rejetee', { reason, expectedVersion }),
 
   async history(id: string): Promise<IdeaStatusHistoryRow[]> {
     return unwrap(
@@ -342,9 +314,10 @@ export interface PublicationFilters extends PageOptions {
   to?: string // ISO, borne haute
 }
 
+/** `created_by` n'est plus envoyé : la base le remplit avec auth.uid(). */
 export type PublicationCreateInput = Pick<
   PublicationInsert,
-  'community_id' | 'idea_id' | 'title' | 'scheduled_at' | 'created_by'
+  'community_id' | 'idea_id' | 'title' | 'scheduled_at'
 >
 
 export type PublicationEditInput = Partial<Pick<PublicationRow, 'title' | 'scheduled_at' | 'idea_id'>>
@@ -388,7 +361,7 @@ export const publicationsService = {
     const pub = unwrap(
       await supabase
         .from('publications')
-        .update({ ...patch, version: expectedVersion + 1 })
+        .update(patch) // pas de `version` ni `published_at` : le trigger / la RPC s'en chargent
         .eq('id', id)
         .eq('version', expectedVersion)
         .select()
@@ -402,20 +375,14 @@ export const publicationsService = {
     return this.update(id, expectedVersion, { scheduled_at: scheduledAt })
   },
 
-  /** Marque la publication comme publiée et passe l'idée liée au statut « publiee ». */
-  async markPublished(id: string, expectedVersion: number, changedBy?: string | null): Promise<PublicationRow> {
-    const pub = unwrap(
-      await supabase
-        .from('publications')
-        .update({ published_at: maintenantIso(), version: expectedVersion + 1 })
-        .eq('id', id)
-        .eq('version', expectedVersion)
-        .select()
-        .maybeSingle(),
-    )
-    if (!pub) throw new ConflitVersionError()
-    if (pub.idea_id) await ideasService.changeStatus(pub.idea_id, 'publiee', { changedBy })
-    return pub
+  /** Marque la publication comme publiée et passe l'idée liée à « publiee » (RPC atomique). */
+  async markPublished(id: string, expectedVersion: number): Promise<PublicationRow> {
+    const { data, error } = await supabase.rpc('mark_publication_published', {
+      p_id: id,
+      p_expected_version: expectedVersion,
+    })
+    if (error) rpcError(error)
+    return data as PublicationRow
   },
 
   async remove(id: string): Promise<void> {
@@ -424,7 +391,7 @@ export const publicationsService = {
 }
 
 // ---------------------------------------------------------------------
-// Admins & droits par communauté
+// Admins & droits par communauté (lecture seule : gestion en SQL / dashboard)
 // ---------------------------------------------------------------------
 export const adminsService = {
   async getById(id: string): Promise<AdminRow | null> {
@@ -436,15 +403,6 @@ export const adminsService = {
   },
   async list(): Promise<AdminRow[]> {
     return unwrap(await supabase.from('admins').select('*').order('name'))
-  },
-  async create(id: string, name: string): Promise<AdminRow> {
-    return unwrap(await supabase.from('admins').insert({ id, name }).select().single())
-  },
-  async rename(id: string, name: string): Promise<AdminRow> {
-    return unwrap(await supabase.from('admins').update({ name }).eq('id', id).select().single())
-  },
-  async remove(id: string): Promise<void> {
-    unwrap(await supabase.from('admins').delete().eq('id', id))
   },
 
   async listByCommunity(communityId: number): Promise<AdminRow[]> {
@@ -475,13 +433,5 @@ export const adminsService = {
         .maybeSingle(),
     )
     return !!lien
-  },
-  async assign(communityId: number, adminId: string): Promise<void> {
-    unwrap(await supabase.from('community_admins').insert({ community_id: communityId, admin_id: adminId }))
-  },
-  async unassign(communityId: number, adminId: string): Promise<void> {
-    unwrap(
-      await supabase.from('community_admins').delete().eq('community_id', communityId).eq('admin_id', adminId),
-    )
   },
 }

@@ -26,13 +26,15 @@ export function LoginPage() {
       const admin = await adminsService.getCurrent();
       if (!admin) {
         await authService.signOut();
+      console.error('Login error: tsyu admin', )
+
         setErreur(MESSAGE_ECHEC);
         return;
       }
 
       navigate('/admin/idees/nouvelle');
-    } catch {
-      setErreur(MESSAGE_ECHEC);
+    } catch (e) {
+      console.error('Login error:', e)
     } finally {
       setChargement(false);
     }

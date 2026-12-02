@@ -82,6 +82,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
     setChargement(true);
     setErreur(null);
     try {
+      console.log('Fetching ideas with filters')
       const page = await ideasService.list(communityId, {
         search: recherche || undefined,
         promotionId: promotionId === '' ? undefined : promotionId,
@@ -97,6 +98,7 @@ export function IdeesElevesPage({ communityId }: IdeesElevesPageProps) {
           ? err.message
           : 'Erreur lors du chargement des idées.',
       );
+      console.error('Error fetching ideas:', err);
     } finally {
       setChargement(false);
     }

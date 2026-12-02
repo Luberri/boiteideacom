@@ -293,3 +293,19 @@ begin
 end $$;
 
 commit;
+
+
+
+
+-- 1. Ajouter l'utilisateur dans la table admins
+insert into admins (id, name)
+select id, 'Fandresimahery'
+from auth.users
+where email = 'fandresimahery1@gmail.com';
+
+-- 2. Lui donner accès à la communauté Com'Univ
+insert into community_admins (community_id, admin_id)
+select c.id, a.id
+from communities c
+join admins a on a.name = 'Fandresimahery'
+where c.slug = 'com-univ';
