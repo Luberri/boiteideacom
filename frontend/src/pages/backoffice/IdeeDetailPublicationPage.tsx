@@ -1,16 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Calendar, CalendarDays, Clock, Lightbulb } from 'lucide-react';
-import { Navbar, type NavSection } from '@/components/ui/Navbar';
+import { Editor } from '@tinymce/tinymce-react';
+import { Calendar, Clock, Lightbulb } from 'lucide-react';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
-import { MiniCalendrier } from '@/components/ui/MiniCalendrier';
-import { AdminUserMenu } from '@/components/ui/AdminUserMenu';
+import { ChampSelect } from '@/components/ui/FormFields';
 import { useCommunityId } from '@/lib/adminSession';
-import {
-  ChampInput,
-  ChampSelect,
-  ChampTextarea,
-} from '@/components/ui/FormFields';
 import {
   ideasService,
   promotionsService,
@@ -22,7 +16,6 @@ import type {
   VIdeaRow,
   VPublicationRow,
 } from '@/types/database';
-import { BoutonVariante } from '@/components/ui/BoutonVariante';
 
 function getDateParDefaut(): string {
   const now = new Date();
@@ -30,6 +23,13 @@ function getDateParDefaut(): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+function extraireTexteBrut(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/ /gi, ' ')
+    .trim();
 }
 
 export function IdeeDetailPublicationPage() {
@@ -41,7 +41,6 @@ export function IdeeDetailPublicationPage() {
   const dateParam = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('date') ?? '')
     ? (searchParams.get('date') as string)
     : null;
-  const [calendrierOuvert, setCalendrierOuvert] = useState(false);
 
   const [idee, setIdee] = useState<VIdeaRow | null>(null);
   const [pubExistante, setPubExistante] = useState<VPublicationRow | null>(
@@ -52,7 +51,9 @@ export function IdeeDetailPublicationPage() {
 
   const [theme, setTheme] = useState('');
   const [description, setDescription] = useState('');
-  const [datePublication, setDatePublication] = useState(() => dateParam ?? getDateParDefaut());
+  const [datePublication, setDatePublication] = useState(
+    () => dateParam ?? getDateParDefaut(),
+  );
   const [heurePublication, setHeurePublication] = useState('11:45');
 
   const [chargement, setChargement] = useState(true);
@@ -167,9 +168,11 @@ export function IdeeDetailPublicationPage() {
       if (!titrePropre) {
         throw new ServiceError('Le thème est requis.', 'VALIDATION');
       }
+      if (!extraireTexteBrut(descriptionPropre)) {
+        throw new ServiceError('La description est requise.', 'VALIDATION');
+      }
 
       if (idee) {
-        // Mise à jour d'une publication existante ou création depuis une idée retenue
         if (pubExistante && pubExistante.version !== undefined) {
           await publicationsService.update(
             pubExistante.id,
@@ -180,7 +183,6 @@ export function IdeeDetailPublicationPage() {
             },
           );
         } else {
-          // Idée encore « nouvelle » : on la retient avant de planifier sa publication
           if (idee.status_code === 'nouvelle') {
             await ideasService.retenir(idee.id, idee.version);
           }
@@ -192,7 +194,6 @@ export function IdeeDetailPublicationPage() {
           });
         }
       } else {
-        // Ajout complet : création d'une nouvelle idée puis planification de sa publication
         const promoChoisie = Number(promotionId) || promotions[0]?.id;
         if (!promoChoisie) {
           throw new ServiceError(
@@ -223,84 +224,74 @@ export function IdeeDetailPublicationPage() {
     }
   };
 
-  const handleSelectNav = (section: NavSection) => {
-    if (section === 'nouvelle-idee') {
-      navigate('/admin/idees/nouvelle');
-    } else if (section === 'calendrier') {
-      navigate('/calendrier');
-    } else {
-      navigate('/admin/idees');
-    }
-  };
-
   return (
-    <div className="min-h-screen w-full flex bg-[#FFFFFF] text-brand-primary font-sans">
-      <Navbar activeSection="nouvelle-idee" onSelectSection={handleSelectNav} />
-
-      <div className="flex-1 flex flex-col min-w-0 px-6 py-6 sm:px-10 lg:px-14">
-        {/* Barre supérieure : lien Admin */}
-        <div className="flex justify-end mb-2">
-          <AdminUserMenu />
+    <div className="w-full max-w-4xl">
+      {/* En-tête : icône + titre à gauche, + Insérer à droite */}
+      <header className="flex flex-wrap items-center justify-between gap-4 mb-7">
+        <div className="flex items-center gap-3.5">
+          <Lightbulb
+            className="w-10 h-10 text-brand-accent shrink-0"
+            aria-hidden="true"
+          />
+          <h1 className="font-title text-4xl sm:text-5xl font-normal text-brand-primary leading-none">
+            Idées détail
+          </h1>
         </div>
 
-        {/* En-tête : Titre + bouton + Insérer */}
-        <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-3.5">
-            <Lightbulb
-              className="w-10 h-10 text-brand-accent shrink-0"
-              aria-hidden="true"
-            />
-            <h1 className="font-title text-4xl sm:text-5xl font-normal text-brand-primary leading-none">
-              Idées détail
-            </h1>
-          </div>
+        <BoutonCouleur
+          couleur="#78B72A"
+          apparence="solid"
+          type="button"
+          onClick={handleNouvelAjout}
+          disabled={chargement || enregistrement}
+          className="rounded-xl px-6 py-2.5 text-base font-medium gap-2"
+        >
+          <span aria-hidden="true">+</span>
+          <span>Insérer</span>
+        </BoutonCouleur>
+      </header>
 
-          <BoutonCouleur
-            couleur="#78B72A"
-            apparence="solid"
-            type="button"
-            onClick={handleNouvelAjout}
-            disabled={chargement || enregistrement}
-            className="rounded-xl px-6 py-3 text-base font-medium gap-2"
-          >
-            <span aria-hidden="true">+</span>
-            <span>Insérer</span>
-          </BoutonCouleur>
-        </header>
+      {erreur ? (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl bg-reject px-4 py-3 text-sm font-medium text-[#991B1B]"
+        >
+          {erreur}
+        </div>
+      ) : null}
 
-        {erreur ? (
-          <div
-            role="alert"
-            className="mb-6 rounded-xl bg-reject px-4 py-3 text-sm font-medium text-[#991B1B]"
-          >
-            {erreur}
-          </div>
-        ) : null}
-
-        {chargement ? (
-          <p className="text-sm text-brand-primary/70 py-8">
-            Chargement des détails...
-          </p>
-        ) : (
-          <div className="flex flex-col lg:flex-row items-start gap-8">
-          <form
-            id="form-detail-publication"
-            onSubmit={handleSubmit}
-            className="w-full max-w-4xl flex-1 flex flex-col gap-7"
-          >
-            {/* Thème (+ Promotion uniquement en mode ajout libre) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl">
-              <ChampInput
+      {chargement ? (
+        <p className="text-sm text-brand-primary/70 py-8">
+          Chargement des détails...
+        </p>
+      ) : (
+        <form
+          id="form-detail-publication"
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-6"
+        >
+          {/* Thème (et Promotion en mode création libre) */}
+          <div className="flex flex-wrap items-end gap-6">
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="detail-theme"
+                className="font-sans text-lg font-semibold text-brand-primary leading-tight"
+              >
+                Thème
+              </label>
+              <input
                 id="detail-theme"
-                label="Thème"
                 type="text"
                 placeholder="Ex. : astuces d’études"
                 value={theme}
                 onChange={(e) => setTheme(e.target.value)}
                 required
+                className="w-fit min-w-[180px] max-w-xs rounded-xl border-[1.5px] border-brand-primary bg-white px-4 py-2.5 font-sans text-sm text-brand-primary placeholder:text-brand-primary/50 focus:outline-none focus:ring-2 focus:ring-brand-hover"
               />
+            </div>
 
-              {!idee ? (
+            {!idee ? (
+              <div className="w-48">
                 <ChampSelect
                   id="detail-promotion"
                   label="Promotion"
@@ -312,111 +303,132 @@ export function IdeeDetailPublicationPage() {
                   }))}
                   required
                 />
-              ) : null}
-            </div>
-
-            {/* Description */}
-            <ChampTextarea
-              id="detail-description"
-              label="Description"
-              rows={5}
-              placeholder="Décrivez le contenu de la publication..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-            />
-
-            {/* Date de publication + Heure */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-lg">
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="date-publication"
-                  className="font-sans text-lg font-semibold text-brand-primary leading-tight"
-                >
-                  Date de publication
-                </label>
-                <div className="relative">
-                  <Calendar
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-primary"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="date-publication"
-                    type="date"
-                    value={datePublication}
-                    onChange={(e) => setDatePublication(e.target.value)}
-                    required
-                    className="w-full rounded-xl border-[1.5px] border-brand-primary bg-white pl-10 pr-4 py-2.5 font-sans text-sm text-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-hover"
-                  />
-                </div>
               </div>
-
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="heure-publication"
-                  className="font-sans text-lg font-semibold text-brand-primary leading-tight"
-                >
-                  Heure
-                </label>
-                <div className="relative">
-                  <Clock
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-primary"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="heure-publication"
-                    type="time"
-                    value={heurePublication}
-                    onChange={(e) => setHeurePublication(e.target.value)}
-                    required
-                    className="w-full rounded-xl border-[1.5px] border-brand-primary bg-white pl-10 pr-4 py-2.5 font-sans text-sm text-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-hover"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <BoutonVariante
-                variante="transparent"
-                type="button"
-                onClick={() => setCalendrierOuvert((o) => !o)}
-                aria-expanded={calendrierOuvert}
-                className="rounded-xl px-5 py-2.5 text-base font-medium gap-2"
-              >
-                <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                <span>{calendrierOuvert ? 'Masquer le calendrier' : 'Afficher le calendrier'}</span>
-              </BoutonVariante>
-            </div>
-
-            {/* Boutons Annuler / Valider en bas à droite */}
-            <div className="flex flex-wrap items-center justify-end gap-4 pt-6">
-              <BoutonVariante
-                variante="transparent"
-                onClick={() => navigate('/admin/idees')}
-                className="rounded-2xl px-8 py-3.5 text-lg font-medium"
-              >
-                Annuler
-              </BoutonVariante>
-
-              <BoutonVariante
-                variante="primary"
-                type="submit"
-                disabled={enregistrement}
-                className="rounded-2xl px-9 py-3.5 text-lg font-medium"
-              >
-                {enregistrement ? 'Validation...' : 'Valider'}
-              </BoutonVariante>
-            </div>
-          </form>
-
-          {calendrierOuvert ? (
-            <div className="w-full lg:w-80 shrink-0">
-              <MiniCalendrier value={datePublication} onSelect={setDatePublication} />
-            </div>
-          ) : null}
+            ) : null}
           </div>
-        )}
-      </div>
+
+          {/* Description avec éditeur TinyMCE dans le cadre bleu */}
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="detail-description-editor"
+              className="font-sans text-lg font-semibold text-brand-primary leading-tight"
+            >
+              Description
+            </label>
+
+            <div className="w-full rounded-2xl border-[1.5px] border-brand-primary overflow-hidden bg-white focus-within:ring-2 focus-within:ring-brand-hover [&_.tox-tinymce]:!border-0">
+              <Editor
+                id="detail-description-editor"
+                tinymceScriptSrc="/tinymce/tinymce.min.js"
+                value={description || ''}
+                onEditorChange={(content) => setDescription(content)}
+                init={{
+                  license_key: 'gpl',
+                  height: 180,
+                  menubar: false,
+                  branding: false,
+                  statusbar: false,
+                  content_style:
+                    "body { font-family: system-ui, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.55; color: #283D90; margin: 10px 14px; }",
+                  plugins:
+                    'anchor autolink charmap codesample emoticons image link lists media searchreplace table visualblocks wordcount',
+                  toolbar:
+                    'undo redo | blocks | bold italic | link | numlist bullist | removeformat',
+                  relative_urls: false,
+                  paste_data_images: false,
+                  image_uploadtab: false,
+                  setup: (editor) => {
+                    editor.on('drop', (e) => {
+                      const files = Array.from(e.dataTransfer?.files ?? []);
+                      if (files.length === 0) return;
+                      e.preventDefault();
+                    });
+                    editor.on('paste', (e) => {
+                      const cd = e.clipboardData;
+                      if (!cd || cd.files.length === 0) return;
+                      if (
+                        cd.types.includes('text/html') ||
+                        cd.types.includes('text/plain')
+                      ) {
+                        return;
+                      }
+                      e.preventDefault();
+                    });
+                  },
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Date de publication + Heure alignés à gauche */}
+          <div className="flex flex-wrap items-end gap-6">
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="date-publication"
+                className="font-sans text-lg font-semibold text-brand-primary leading-tight"
+              >
+                Date de publication
+              </label>
+              <div className="relative w-fit">
+                <Calendar
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-primary"
+                  aria-hidden="true"
+                />
+                <input
+                  id="date-publication"
+                  type="date"
+                  value={datePublication}
+                  onChange={(e) => setDatePublication(e.target.value)}
+                  required
+                  className="w-fit rounded-xl border-[1.5px] border-brand-primary bg-white pl-10 pr-3.5 py-2.5 font-sans text-sm text-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-hover"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="heure-publication"
+                className="font-sans text-lg font-semibold text-brand-primary leading-tight"
+              >
+                Heure
+              </label>
+              <div className="relative w-fit">
+                <Clock
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-primary"
+                  aria-hidden="true"
+                />
+                <input
+                  id="heure-publication"
+                  type="time"
+                  value={heurePublication}
+                  onChange={(e) => setHeurePublication(e.target.value)}
+                  required
+                  className="w-fit rounded-xl border-[1.5px] border-brand-primary bg-white pl-10 pr-3.5 py-2.5 font-sans text-sm text-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-hover"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Boutons Annuler / Valider alignés à droite */}
+          <div className="flex flex-wrap items-center justify-end gap-4 pt-6">
+            <button
+              type="button"
+              onClick={() => navigate('/admin/idees')}
+              className="rounded-xl border-[1.5px] border-brand-primary bg-white px-7 py-3 font-sans text-lg font-medium text-brand-primary hover:bg-brand-primary/5 transition-colors cursor-pointer"
+            >
+              Annuler
+            </button>
+
+            <button
+              type="submit"
+              disabled={enregistrement}
+              className="rounded-xl border-[1.5px] border-brand-primary bg-brand-primary px-8 py-3 font-sans text-lg font-medium text-white hover:bg-brand-hover transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {enregistrement ? 'Validation...' : 'Valider'}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

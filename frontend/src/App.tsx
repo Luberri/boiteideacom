@@ -7,22 +7,25 @@ import { IdeeDetailPublicationPage } from '@/pages/backoffice/IdeeDetailPublicat
 import { CalendrierPage } from '@/pages/backoffice/CalendrierPage';
 import { AdminSessionProvider } from '@/lib/adminSession';
 import { RequireAdmin } from '@/routes/RequireAdmin';
+import { AppLayout } from "@/components/AppLayout";
 
 export function App() {
   return (
     <BrowserRouter>
       <AdminSessionProvider>
-        <Routes>
-          <Route path="/" element={<AccueilPage />} />
-          <Route path="/proposer" element={<ProposerIdee />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Routes>
+            <Route path="/" element={<AccueilPage />} />
+            <Route path="/proposer" element={<ProposerIdee />} />
+            <Route path="/login" element={<LoginPage />} />
 
           <Route element={<RequireAdmin />}>
+          <Route element={ <AppLayout />}>
             <Route path="/admin" element={<Navigate to="/admin/idees" replace />} />
             <Route path="/admin/idees" element={<IdeesElevesPage />} />
             <Route path="/admin/idees/nouvelle" element={<IdeeDetailPublicationPage />} />
             <Route path="/admin/idees/:id" element={<IdeeDetailPublicationPage />} />
             <Route path="/calendrier" element={<CalendrierPage />} />
+          </Route>
           </Route>
         </Routes>
       </AdminSessionProvider>
