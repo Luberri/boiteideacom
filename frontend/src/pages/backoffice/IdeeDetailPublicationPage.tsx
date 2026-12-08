@@ -4,6 +4,7 @@ import { Editor } from '@tinymce/tinymce-react';
 import { Calendar, Clock, Lightbulb } from 'lucide-react';
 import { BoutonCouleur } from '@/components/ui/BoutonCouleur';
 import { ChampSelect } from '@/components/ui/FormFields';
+import type { Editor as TinyMCEEditor } from 'tinymce';
 import { useCommunityId } from '@/lib/adminSession';
 import {
   ideasService,
