@@ -318,12 +318,12 @@ export function IdeeDetailPublicationPage() {
 
             <div className="w-full rounded-2xl border-[1.5px] border-brand-primary overflow-hidden bg-white focus-within:ring-2 focus-within:ring-brand-hover [&_.tox-tinymce]:!border-0">
               <Editor
+                license_key= 'gpl'
                 id="detail-description-editor"
                 tinymceScriptSrc="/tinymce/tinymce.min.js"
                 value={description || ''}
                 onEditorChange={(content) => setDescription(content)}
                 init={{
-                  license_key: 'gpl',
                   height: 180,
                   menubar: false,
                   branding: false,

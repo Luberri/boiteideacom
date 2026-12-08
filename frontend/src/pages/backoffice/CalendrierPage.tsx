@@ -205,7 +205,7 @@ export function CalendrierPage() {
         return [
           dateFormatee,
           titre,
-          p.status_label ?? p.status_code ?? '',
+          p.status_code ?? '',
           p.promotion_code ?? '',
           p.idea_id ?? '',
         ].join(';');
