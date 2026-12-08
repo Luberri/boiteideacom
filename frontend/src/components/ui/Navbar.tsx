@@ -38,7 +38,7 @@ export function Navbar({
     <aside
       className={`
         bg-brand-primary text-white flex flex-col justify-between shrink-0
-        sticky top-0 self-start h-screen overflow-y-auto
+        sticky top-0 h-screen self-start overflow-y-auto overflow-x-hidden
         transition-all duration-200 ease-in-out select-none print:hidden
         ${collapsed ? 'w-20' : 'w-64'}
       `}
@@ -62,9 +62,7 @@ export function Navbar({
             <button
               type="button"
               onClick={onToggleCollapse}
-              aria-label={
-                collapsed ? 'Déployer le menu' : 'Rétracter le menu'
-              }
+              aria-label={collapsed ? 'Déployer le menu' : 'Rétracter le menu'}
               title={collapsed ? 'Déployer le menu' : 'Rétracter le menu'}
               className="inline-flex items-center justify-center rounded-lg p-1.5 text-white/85 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
             >
@@ -78,7 +76,10 @@ export function Navbar({
         </div>
 
         {/* Liens verticaux */}
-        <nav aria-label="Navigation principale" className="flex flex-col gap-2 px-3">
+        <nav
+          aria-label="Navigation principale"
+          className="flex flex-col gap-2 px-3"
+        >
           {NAV_ITEMS.map(({ id, label, Icon }) => {
             const estActif = activeSection === id;
 
@@ -91,7 +92,11 @@ export function Navbar({
                 aria-current={estActif ? 'page' : undefined}
                 className={`
                   flex items-center rounded-2xl transition-colors cursor-pointer font-sans text-sm font-medium
-                  ${collapsed ? 'justify-center px-0 py-3.5' : 'gap-3.5 px-4 py-3.5 text-left'}
+                  ${
+                    collapsed
+                      ? 'justify-center px-0 py-3.5'
+                      : 'gap-3.5 px-4 py-3.5 text-left'
+                  }
                   ${
                     estActif
                       ? 'bg-brand-accent text-white shadow-xs'
@@ -107,7 +112,7 @@ export function Navbar({
         </nav>
       </div>
 
-      {/* Illustration en bas */}
+      {/* Illustration en bas (toujours en bas de la fenêtre) */}
       {!collapsed ? (
         <div className="px-3 pt-6 flex items-end justify-center overflow-hidden">
           <img
