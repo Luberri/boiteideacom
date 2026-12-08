@@ -38,6 +38,7 @@ export function Navbar({
     <aside
       className={`
         bg-brand-primary text-white flex flex-col justify-between shrink-0
+        sticky top-0 self-start h-screen overflow-y-auto
         transition-all duration-200 ease-in-out select-none print:hidden
         ${collapsed ? 'w-20' : 'w-64'}
       `}
