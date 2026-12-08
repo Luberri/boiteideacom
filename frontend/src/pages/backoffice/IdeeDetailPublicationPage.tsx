@@ -337,7 +337,7 @@ export function IdeeDetailPublicationPage() {
                   relative_urls: false,
                   paste_data_images: false,
                   image_uploadtab: false,
-                  setup: (editor) => {
+                  setup: (editor : TinyMCEEditor) => {
                     editor.on('drop', (e : DragEvent) => {
                       const files = Array.from(e.dataTransfer?.files ?? []);
                       if (files.length === 0) return;
