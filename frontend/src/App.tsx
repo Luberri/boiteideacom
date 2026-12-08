@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router"
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { AccueilPage } from './pages/AccueilPage';
 import { ProposerIdee } from './pages/frontoffice/ProposerIdee';
 import { LoginPage } from '@/pages/backoffice/LoginPage';
