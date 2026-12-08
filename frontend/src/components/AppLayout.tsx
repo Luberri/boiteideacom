@@ -33,7 +33,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen w-full flex bg-[#FFFFFF] text-brand-primary font-sans">
-      <div style={{position:'fixed',top:0,right:0,zIndex:9999,background:'red',color:'#fff',padding:4}}>LAYOUT OK</div>
+      {/* <div style={{position:'fixed',top:0,right:0,zIndex:9999,background:'red',color:'#fff',padding:4}}>LAYOUT OK</div> */}
       <Navbar
         activeSection={activeSection}
         onSelectSection={handleSelectSection}
