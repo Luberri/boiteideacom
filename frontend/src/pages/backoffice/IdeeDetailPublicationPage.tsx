@@ -318,7 +318,7 @@ export function IdeeDetailPublicationPage() {
 
             <div className="w-full rounded-2xl border-[1.5px] border-brand-primary overflow-hidden bg-white focus-within:ring-2 focus-within:ring-brand-hover [&_.tox-tinymce]:!border-0">
               <Editor
-                license_key= 'gpl'
+                licenseKey= 'gpl'
                 id="detail-description-editor"
                 tinymceScriptSrc="/tinymce/tinymce.min.js"
                 value={description || ''}
@@ -338,12 +338,12 @@ export function IdeeDetailPublicationPage() {
                   paste_data_images: false,
                   image_uploadtab: false,
                   setup: (editor) => {
-                    editor.on('drop', (e) => {
+                    editor.on('drop', (e : DragEvent) => {
                       const files = Array.from(e.dataTransfer?.files ?? []);
                       if (files.length === 0) return;
                       e.preventDefault();
                     });
-                    editor.on('paste', (e) => {
+                    editor.on('paste', (e : ClipboardEvent) => {
                       const cd = e.clipboardData;
                       if (!cd || cd.files.length === 0) return;
                       if (
